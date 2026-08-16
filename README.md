@@ -4,7 +4,7 @@
 
 *Haqdaar* — Hindi/Urdu for "one who is rightfully entitled" — helps citizens discover which of the hundreds of central and state welfare schemes they actually qualify for. Speak your situation or type it in; a deterministic SQL matching engine, not an LLM, decides eligibility, so every result is auditable and reproducible.
 
-> UCS503P Project · Thapar Institute of Engineering and Technology · Submitted to Paramveer Sidhu
+> UCS503P Project · Thapar Institute of Engineering and Technology
 
 ---
 

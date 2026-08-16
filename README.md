@@ -1,45 +1,39 @@
-# UCS503P Project Template
+# Haqdaar.ai
 
-This is a project template for UCS503P Project (2026-27
-ODD). 
+**A multimodal, deterministic eligibility matcher for Indian government welfare schemes.**
 
-There are 3 reports in LaTeX format, namely *a*)
-Project Proposal, *b*) Project Report Prototype Stage,
-and *c*) Project Report Final -- each in their
-respective folders.
+*Haqdaar* — Hindi/Urdu for "one who is rightfully entitled" — helps citizens discover which of the hundreds of central and state welfare schemes they actually qualify for. Speak your situation or type it in; a deterministic SQL matching engine, not an LLM, decides eligibility, so every result is auditable and reproducible.
 
-Journals are stacked under the folder `journals`, one
-folder for each team member.  A sample entry has been
-made for example.
+> UCS503P Project · Thapar Institute of Engineering and Technology · Submitted to Paramveer Sidhu
 
-The source code is contained within the folder `code`.
+---
 
-The documentation is under folder `docs`.
+## About
 
-All other aspects of code organisation are left to the
-discretion of the user(s).
+Citizens face massive information asymmetry when it comes to government welfare schemes: thousands of schemes exist across central and state levels, eligibility criteria are written in dense legal prose, and existing LLM-based tools hallucinate — quietly excluding people who actually qualify. Haqdaar.ai addresses this with:
 
+- **Multimodal input** — a typed form and voice dictation both write into the same profile fields. A spoken answer always lands in an editable text box, so a mis-transcription is never a dead end.
+- **Deterministic matching** — an LLM is used only to extract structured fields from speech; a PostgreSQL/JSONB rules engine, not the model, decides eligibility.
+- **Real scale** — a batch scraper targets [myscheme.gov.in](https://www.myscheme.gov.in/) for a corpus of **150+ schemes**, rather than a small hand-typed sample that would understate the real fragmentation problem.
 
-## Docs
+See [`project-proposal/`](./project-proposal) for the full write-up: problem statement, architecture, evaluation criteria, and scope.
 
-As of now, the `docs` is just an organised collection
-of markdown (`md`) files.  But the build procedure is
-using [`mkdocs`](https://google.com/search?q=mkdocs)
-backend.  As a result, any commit into the `master`
-branch of github repository would result in CI/CD based
-build and deployment of the documentation including the
-journals.
-
-For a local DEV-version of the docs for viewing and
-testing, install the local env and issue the following
-command:
-
-``` shell
-make docs
-```
-
-### Local `env` for `docs`
-
-``` shell
+## Repository structure
 
 ```
+.
+└── project-proposal/    # Project Proposal — added 16 Aug 2026
+    └── haqdaar-ai-proposal.{tex,pdf}
+```
+
+## Team
+
+| Name | Roll No. |
+|---|---|
+| Dibyanshu Samal | 1024030023 |
+| Gunagye Jain | 1024030019 |
+| Yash Jagwan | 1024030018 |
+
+## Course
+
+Project Proposal for **UCS503P**, submitted to **Paramveer Sidhu**, Thapar Institute of Engineering and Technology — 16 August 2026.

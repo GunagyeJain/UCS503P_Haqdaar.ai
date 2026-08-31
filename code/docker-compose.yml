@@ -1,0 +1,21 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: haqdaar-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: haqdaar
+      POSTGRES_PASSWORD: haqdaar
+      POSTGRES_DB: haqdaar
+    ports:
+      - "5432:5432"
+    volumes:
+      - haqdaar-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U haqdaar -d haqdaar"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  haqdaar-db-data:

@@ -1,0 +1,96 @@
+// Phase 1 deliverable: Prisma schema for `schemes` and `applicant_profile`.
+// Field shapes mirror packages/shared/src/eligibility.ts and
+// applicant-profile.ts — keep the two in sync by hand until Phase 4's
+// enum-parity check is added.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
+enum SocialCategory {
+  GENERAL
+  OBC
+  SC
+  ST
+  EWS
+}
+
+enum Occupation {
+  FARMER
+  STUDENT
+  UNEMPLOYED
+  SELF_EMPLOYED
+  SALARIED
+  DAILY_WAGE_LABOURER
+  ARTISAN
+  OTHER
+}
+
+enum ResidenceType {
+  RURAL
+  URBAN
+}
+
+enum DisabilityStatus {
+  NONE
+  PARTIAL
+  SEVERE
+}
+
+/// One row per welfare scheme. `eligibility` holds the structured rule
+/// (see EligibilityRule in @haqdaar/shared); `rawEligibility` holds the
+/// scraped source prose verbatim, since the structured rule is a lossy
+/// interpretation of it and the two need to be diffable during review
+/// (Phase 2).
+model Scheme {
+  id              String   @id @default(uuid())
+  name            String
+  /// NULL for central schemes.
+  state           String?
+  category        String?
+  description     String?
+  eligibility     Json
+  rawEligibility  String?  @map("raw_eligibility")
+  sourceUrl       String?  @map("source_url")
+  benefitSummary  String?  @map("benefit_summary")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  @@unique([name, state])
+  @@index([eligibility], type: Gin)
+  @@map("schemes")
+}
+
+/// A citizen's in-progress or completed profile. Every attribute is
+/// nullable by design: NULL means "not asked yet", which the matcher
+/// reports as UNKNOWN rather than FAIL. See docs/phase0-requirements.md.
+model ApplicantProfile {
+  id                  String             @id @default(uuid())
+  age                 Int?
+  gender              Gender?
+  socialCategory      SocialCategory?    @map("social_category")
+  occupation          Occupation?
+  residenceType       ResidenceType?     @map("residence_type")
+  disabilityStatus    DisabilityStatus?  @map("disability_status")
+  stateCode           String?            @map("state_code")
+  annualIncome        Decimal?           @map("annual_income") @db.Decimal(12, 2)
+  incomeBracketLower  Decimal?           @map("income_bracket_lower") @db.Decimal(12, 2)
+  incomeBracketUpper  Decimal?           @map("income_bracket_upper") @db.Decimal(12, 2)
+  landHoldingHectares Decimal?           @map("land_holding_hectares") @db.Decimal(10, 4)
+  isStudent           Boolean?           @map("is_student")
+  createdAt           DateTime           @default(now()) @map("created_at")
+  updatedAt           DateTime           @updatedAt @map("updated_at")
+
+  @@map("applicant_profile")
+}

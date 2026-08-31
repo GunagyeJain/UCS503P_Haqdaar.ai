@@ -1,0 +1,27 @@
+{
+  "name": "haqdaar-ai",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Haqdaar.ai — voice+text eligibility matcher for Indian government welfare schemes (UCS503P)",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=20.11"
+  },
+  "scripts": {
+    "dev": "npm run dev --workspace @haqdaar/api & npm run dev --workspace @haqdaar/web",
+    "build": "npm run build --workspace @haqdaar/shared && npm run build --workspace @haqdaar/api && npm run build --workspace @haqdaar/web",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "db:up": "docker compose up -d db",
+    "db:down": "docker compose down",
+    "db:deploy": "npm run prisma:migrate:deploy --workspace @haqdaar/api",
+    "db:studio": "npm run prisma:studio --workspace @haqdaar/api"
+  },
+  "devDependencies": {
+    "typescript": "^5.5.4"
+  }
+}

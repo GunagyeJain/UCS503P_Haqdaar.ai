@@ -1,21 +1,14 @@
+# Local PostgreSQL for Haqdaar.ai. The API applies its own migrations on start
+# (apps/api/db/migrations), so the database only needs to exist.
 services:
   db:
-    image: postgres:16-alpine
-    container_name: haqdaar-db
-    restart: unless-stopped
+    image: postgres:16
     environment:
-      POSTGRES_USER: haqdaar
-      POSTGRES_PASSWORD: haqdaar
+      POSTGRES_PASSWORD: postgres
       POSTGRES_DB: haqdaar
-    ports:
-      - "5432:5432"
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C"
+    ports: ["5432:5432"]
     volumes:
-      - haqdaar-db-data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U haqdaar -d haqdaar"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
-
+      - haqdaar_pg:/var/lib/postgresql/data
 volumes:
-  haqdaar-db-data:
+  haqdaar_pg:

@@ -1,86 +1,112 @@
 # Haqdaar.ai
 
-Voice + text eligibility matcher for Indian government welfare schemes.
-UCS503P course project, Thapar Institute of Engineering and Technology.
+**A multimodal, deterministic eligibility matcher for Indian government welfare schemes.**
 
-**Team:** Dibyanshu Samal, Gunagye Jain, Yash Jagwan
+*Haqdaar* (हक़दार) means "one who is rightfully entitled". A citizen speaks or types their
+situation once; the words land in an editable form; a PostgreSQL/JSONB rules engine (not a
+language model) decides which of the **4,700+ central and state schemes on myscheme.gov.in**
+they qualify for, and shows the reason for every match.
 
-This repo follows the phased implementation pipeline in
-[`docs/phase0-requirements.md`](docs/phase0-requirements.md) and the project
-proposal. **Phase 0 and Phase 1 are done; this is that scaffold.** Phases
-2–6 (matching engine, scraper, voice layer, testing, deployment, pilot) are
-not implemented yet — see "What's not here yet" below.
+This folder holds the application code of the UCS503 project (see the [project README](../README.md)).
+All commands below run from this `code/` folder.
 
-## Quick start
+## Layout
 
-Requires Node 20.11+ and Docker.
+    apps/
+      api/           NestJS API: myscheme.gov.in scraper, rule normaliser, voice/text
+                     extraction (Sarvam AI + Groq Llama 3), deterministic matcher, admin API
+        db/migrations/   schema + the SQL matching engine (haqdaar_eval / haqdaar_match)
+        tests/           unit tests + SQL engine integration tests
+      caller-site/   Next.js 16: the citizen website (check eligibility, browse schemes)
+      web/           Next.js 14: the curator console (runs, review queue, match audit)
+    data/myscheme/raw/   scrape cache (git-ignored; rebuilt by `npm run scrape`)
+    ../docs/             requirements, design, development, testing and operations
+                         (rendered with MkDocs; see ../docs/index.md)
+    scripts/dev/         one-click run.bat / stop.bat (database, apps and phone line)
 
-```bash
-npm install
-cp .env.example .env
-npm run db:up        # starts PostgreSQL in Docker
-npm run db:deploy     # applies Prisma migrations
-npm run dev            # API on :4000, web app on :3000
-```
-
-Then open:
-
-| URL | What it is |
+| What | Where |
 |---|---|
-| http://localhost:3000 | Web app (placeholder page — confirms the skeleton runs) |
-| http://localhost:4000/api/health | DB connectivity check |
+| Citizen site | http://localhost:3001 |
+| Curator console | http://localhost:3000 (sign in with `ADMIN_ACCESS_CODE`) |
+| API | http://localhost:4000/api (health: `/api/health`) |
 
-## What's here (Phase 0 + Phase 1)
+## Quick start (Windows)
 
-- **Canonical applicant profile schema** and **eligibility rule contract**,
-  both in Zod, in `packages/shared` — the single source of truth reused by
-  the frontend form, the API, and (later) the voice extractor and scraper.
-  See [`docs/phase0-requirements.md`](docs/phase0-requirements.md) for the
-  data dictionary and the `UNKNOWN`-resolution logic behind the schema.
-- **NestJS API** skeleton (`apps/api`) with Prisma models for `schemes`
-  (JSONB eligibility + raw source prose) and `applicant_profile`, a GIN
-  index on the eligibility column from day one, and a `/api/health`
-  endpoint that verifies DB connectivity.
-- **Next.js frontend** skeleton (`apps/web`) with a shared profile-state
-  module (`src/lib/profile-state.tsx`) — stubbed now, populated by the
-  typed form in Phase 2 and left flexible for the voice layer in Phase 3.
-- **Docker Compose** for local Postgres.
-- **CI** (`.github/workflows/ci.yml`) running lint + typecheck + build +
-  Prisma migration + a Prisma read/write smoke test on every push.
-- **`.env.example`** with provider config (LLM/STT/TTS) scaffolded as env
-  vars so swapping providers in Phase 3 is a config change, not a code
-  change.
+Prerequisites: Node 24, pnpm, and PostgreSQL 16 (local install, or Docker Desktop).
 
-## What's not here yet
+1. `copy .env.example .env` and fill in `HAQDAAR_DATABASE_URL`, `ADMIN_ACCESS_CODE`,
+   `SARVAM_API_KEY` (voice) and `GROQ_API_KEY` (free at <https://console.groq.com/keys>).
+   Without the AI keys everything still works: voice is disabled and free text is parsed by
+   deterministic keyword rules.
+   The database must be UTF-8 (`createdb -E UTF8 -T template0 haqdaar`, or use Docker below).
+2. Build the corpus (about an hour of polite requests the first time; resumable):
 
-- `match_schemes()` SQL function and the matching endpoint (Phase 2)
-- The myScheme Playwright scraper (Phase 2)
-- The typed applicant-profile form UI (Phase 2)
-- The voice layer — STT/TTS, LLM extraction, the conversational turn loop
-  (Phase 3)
-- End-to-end tests against the Section 6 metrics (Phase 4)
-- Production deployment config (Phase 5)
+   ```
+   cd apps\api
+   npm install
+   npm run build
+   npm run scrape
+   npm run ingest
+   ```
+3. `run.bat` from this `code/` folder starts the API (:4000), the citizen site (:3001) and the
+   curator console (:3000).
 
-## Repo layout
+Using Docker for Postgres instead: `docker compose up -d` gives a UTF-8 `haqdaar` database at
+`postgresql://postgres:postgres@localhost:5432/haqdaar`.
 
-```
-.
-├── docs/
-│   └── phase0-requirements.md   Phase 0 deliverable: schema decisions, data dictionary
-├── packages/shared/             Zod contract: applicant profile + eligibility rules
-├── apps/api/                    NestJS + Prisma
-│   └── prisma/schema.prisma     schemes, applicant_profile, GIN index
-└── apps/web/                    Next.js App Router
-    └── src/lib/profile-state.tsx  shared profile state (stub)
-```
+## How a match works
 
-## Scripts
+1. **Input**: the citizen types into the form, or records their voice. Sarvam AI transcribes
+   it; Groq-hosted Llama 3 turns the transcript into fixed JSON fields, validated field by
+   field. The transcript stays editable and every field is shown before anything is decided.
+2. **Matching**: `POST /api/match` normalises the profile and calls `haqdaar_match(profile)`,
+   a pure SQL function over each scheme's JSONB rules. No model is called. The same profile
+   against the same corpus version always returns the same list, and each match is logged.
+3. **Results**: every scheme comes back with the conditions the citizen satisfied, anything
+   they still need to confirm, and a link to the official page.
 
-| Script | Does |
-|---|---|
-| `npm run dev` | API + web in watch mode |
-| `npm run build` | Builds shared → api → web in dependency order |
-| `npm run typecheck` / `npm run lint` | Across all workspaces |
-| `npm run db:up` / `db:down` | Postgres container lifecycle |
-| `npm run db:deploy` | Applies pending Prisma migrations |
-| `npm run db:studio` | Prisma Studio |
+## Where the rules come from
+
+The scraper reads the same public JSON API the myscheme.gov.in website uses:
+
+- the scheme listing (name, level, states, categories),
+- the portal's own eligibility tags (gender, caste, residence, marital status, occupation,
+  employment, disability, BPL, minority, student…), recovered by querying each filter value,
+- exact age and disability-percentage limits, recovered by probing the portal's range filter,
+- each scheme's page and documents list.
+
+The normaliser turns tags into hard rules and parses income ceilings from the eligibility text
+with regular expressions. Anything it cannot normalise is flagged for the curator (FR-08).
+
+## Tests
+
+    cd apps\api
+    npm test
+
+Unit tests cover text parsing, range recovery, normalisation, profile handling, the rule
+extractor and ranking; integration tests run the real SQL engine in a throwaway schema.
+
+## Data honesty
+
+Results are informational: the authority running each scheme makes the final decision.
+Haqdaar.ai is a student project and is not affiliated with the Government of India. The match
+log stores only the profile fields used for matching: no names, phone numbers, audio or
+transcripts.
+
+## Documentation and project organization
+
+Start with the [documentation index](../docs/index.md) or [local setup](../docs/development/setup.md).
+
+- [Repository map and placement rules](../docs/development/repository.md)
+- [Architecture](../docs/design/architecture.md) and [design decisions](../docs/design/decisions.md)
+- [API contract](../docs/design/api.md)
+- [Testing and verification](../docs/testing/testing.md)
+- [Requirements traceability](../docs/requirements/traceability.md)
+- [Operations and troubleshooting](../docs/operations/README.md)
+- [Contribution workflow](CONTRIBUTING.md) and [security practices](SECURITY.md)
+- [Academic report](../project-report-prototype-stage/Mid_Semester_Evaluation_Report.pdf)
+
+`apps/` contains deployable applications, `assets/source/` contains original media,
+`data/` contains local corpus data, `scripts/` contains repository tooling, and
+the repository-level `../docs/` folder contains engineering documentation. Framework configuration and
+lockfiles stay beside the application that owns them. `run.bat` / `stop.bat` here are convenient entry points.

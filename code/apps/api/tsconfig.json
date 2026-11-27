@@ -1,12 +1,21 @@
 {
-  "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "module": "commonjs",
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "target": "es2023",
+    "lib": ["es2023"],
+    "types": ["node", "jest"],
+    "rootDir": ".",
     "outDir": "dist",
-    "rootDir": "src",
-    "emitDecoratorMetadata": true,
+    "strict": true,
+    "esModuleInterop": true,
     "experimentalDecorators": true,
-    "baseUrl": "./"
+    "emitDecoratorMetadata": true,
+    "skipLibCheck": true,
+    "sourceMap": true,
+    "declaration": false,
+    "forceConsistentCasingInFileNames": true,
+    "resolveJsonModule": true
   },
-  "include": ["src"]
+  "include": ["src", "tests"]
 }

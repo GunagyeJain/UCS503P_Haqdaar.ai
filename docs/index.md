@@ -3,38 +3,52 @@
 **UCS503: Software Engineering (Project)**  
 **TIET Patiala**
 
-# The Sum Function in C++
+# Haqdaar.ai
 
-**Author(s)**:
+**A multimodal, deterministic eligibility matcher for Indian government welfare schemes.**
 
-`(RGB)` Raghav B. Venkataramaiyer `<bv.raghav -at-
-thapar -dot- edu>`
+**Team**: Dibyanshu Samal (1024030023), Gunagye Jain (1024030019), Yash Jagwan (1024030018)  
+**Supervisor**: Paramveer Sidhu
 
-This project creates a sum function in c++ as a sample
-to illustrate how to compile a shared library and
-distribute it for use along with the binary.
+A citizen speaks or types their situation once. The words land in an editable form, and a
+PostgreSQL/JSONB rules engine (not a language model) decides which of the 4,700+ central and
+state schemes on [myscheme.gov.in](https://www.myscheme.gov.in/) they qualify for, with the
+reason for every match.
 
-## Installation
+The application code is in the repository's `code/` folder; its
+[README](../code/README.md) has the quick start.
 
-``` shell
-make -C code
-```
+## 1. Requirements
 
-This will create create a folder `dist` in `code`
-folder, with following contents
+- [Requirements traceability](requirements/traceability.md): report requirements mapped to implementation and verification gaps.
+- [Mid-semester report](../project-report-prototype-stage/Mid_Semester_Evaluation_Report.pdf): the original specification.
+- [Project proposal](../project-proposal/main.pdf).
 
-```
-dist
- +-lib
- |  \-libbvr_math.so
- +-bin
-    \-run
-```
+## 2. Design
 
-## Usage
+- [Architecture](design/architecture.md): subsystems, ingestion, matching, the phone line and data stores.
+- [Design decisions](design/decisions.md): reasons behind the structure.
+- [API contract](design/api.md): endpoints, validation and authentication.
 
-``` shell
-cd code
-export LD_LIBRARY_PATH=dist/lib
-./dist/bin/run
-```
+## 3. Implementation
+
+- [Local setup](development/setup.md): dependencies, environment, database and app startup.
+- [Repository map](development/repository.md): where each kind of file belongs.
+- [Development workflow](development/README.md): changes, builds and module boundaries.
+
+## 4. Testing
+
+- [Testing](testing/testing.md): automated coverage and manual scenarios.
+- [Verification](testing/verification.md): checks run and their limitations.
+
+## 5. Deployment and operations
+
+- [Operations](operations/README.md): migrations, refresh, the phone line, recovery and troubleshooting.
+- [Security](../code/SECURITY.md): secrets, personal data and deployment boundaries.
+
+## 6. Journals
+
+- [Weekly journals](journals/): one folder per team member.
+
+Update the relevant guide whenever a command, interface, path or behavior changes.
+Coverage claims refer to existing tests; performance targets are not measured guarantees.

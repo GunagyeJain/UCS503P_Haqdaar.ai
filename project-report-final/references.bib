@@ -1,0 +1,156 @@
+%% references.bib -- Haqdaar.ai final report
+%% Repository paths are relative to the project repository; web sources were checked in November 2026.
+
+@misc{repo,
+  author       = {Samal, Dibyanshu and Jain, Gunagye and Jagwan, Yash},
+  title        = {{Haqdaar.ai} Project Repository},
+  howpublished = {\url{https://github.com/GunagyeJain/UCS503P_Haqdaar.ai}, branch \texttt{master}},
+  year         = {2026},
+  note         = {Application code in \texttt{code/}, engineering documents in \texttt{docs/}}
+}
+
+@report{midsem,
+  author      = {Samal, Dibyanshu and Jain, Gunagye and Jagwan, Yash},
+  title       = {{Haqdaar.ai}: A Multimodal, Deterministic Eligibility Matcher for Indian Government Welfare Schemes},
+  type        = {Mid-Semester Evaluation Report, UCS503 Software Engineering},
+  institution = {Thapar Institute of Engineering and Technology},
+  location    = {Patiala},
+  year        = {2026},
+  month       = oct,
+  note        = {\texttt{project-report-prototype-stage/Mid\_Semester\_Evaluation\_Report.pdf}}
+}
+
+@report{proposal,
+  author      = {Samal, Dibyanshu and Jain, Gunagye and Jagwan, Yash},
+  title       = {{Haqdaar.ai} Project Proposal},
+  type        = {Project Proposal, UCS503P},
+  institution = {Thapar Institute of Engineering and Technology},
+  location    = {Patiala},
+  year        = {2026},
+  month       = aug,
+  note        = {\texttt{project-proposal/main.pdf}}
+}
+
+@manual{ieee830,
+  author       = {{IEEE}},
+  title        = {{IEEE} Recommended Practice for Software Requirements Specifications},
+  number       = {IEEE Std 830-1998},
+  year         = {1998}
+}
+
+@misc{myscheme,
+  author       = {{National e-Governance Division, Government of India}},
+  title        = {{myScheme}: One-Stop Search and Discovery Platform of Government Schemes},
+  howpublished = {\url{https://www.myscheme.gov.in}},
+  year         = {2026}
+}
+
+@manual{pgjson,
+  author       = {{PostgreSQL Global Development Group}},
+  title        = {{PostgreSQL} 17 Documentation: {JSON} Types and Functions},
+  year         = {2024},
+  note         = {\url{https://www.postgresql.org/docs/17/datatype-json.html}}
+}
+
+@manual{nestjs,
+  author       = {{NestJS}},
+  title        = {{NestJS} Documentation: Controllers, Providers and Modules},
+  year         = {2026},
+  note         = {\url{https://docs.nestjs.com}}
+}
+
+@manual{nextjs,
+  author       = {{Vercel}},
+  title        = {{Next.js} Documentation},
+  year         = {2026},
+  note         = {\url{https://nextjs.org/docs}}
+}
+
+@manual{sarvam,
+  author       = {{Sarvam AI}},
+  title        = {Speech to Text {API}},
+  year         = {2026},
+  note         = {Model \texttt{saaras:v3}. \url{https://docs.sarvam.ai}}
+}
+
+@manual{groq,
+  author       = {{Groq}},
+  title        = {{GroqCloud} {API} Reference: Chat Completions and {JSON} Mode},
+  year         = {2026},
+  note         = {Model \texttt{llama-3.3-70b-versatile}. \url{https://console.groq.com/docs}}
+}
+
+@manual{vercel,
+  author       = {{Vercel}},
+  title        = {Vercel Functions: Configuring Regions and Runtimes},
+  year         = {2026},
+  note         = {\url{https://vercel.com/docs/functions}}
+}
+
+@manual{supabase,
+  author       = {{Supabase}},
+  title        = {Connecting to {Postgres}: Connection Pooling with Supavisor},
+  year         = {2026},
+  note         = {\url{https://supabase.com/docs/guides/database/connecting-to-postgres}}
+}
+
+@misc{srcmatcher,
+  shorthand    = {SRC-M},
+  title        = {Deterministic Matching Engine},
+  howpublished = {\texttt{code/apps/api/db/migrations/0002\_matcher.sql}, \texttt{0003\_matcher\_fast.sql};
+                  \texttt{code/apps/api/src/match/}},
+  note         = {{Haqdaar.ai} project repository},
+  year         = {2026}
+}
+
+@misc{srcprofile,
+  shorthand    = {SRC-P},
+  title        = {Profile Capture, Speech-to-Text and Field Extraction},
+  howpublished = {\texttt{code/apps/api/src/profile/}; \texttt{code/apps/api/src/domain/profile.ts};
+                  \texttt{code/apps/caller-site/src/features/check/}},
+  note         = {{Haqdaar.ai} project repository},
+  year         = {2026}
+}
+
+@misc{srcingest,
+  shorthand    = {SRC-I},
+  title        = {Scraper, Range Probe, Rule Normaliser and Ingester},
+  howpublished = {\texttt{code/apps/api/src/ingest/}; \texttt{code/apps/api/src/cli.ts}},
+  note         = {{Haqdaar.ai} project repository},
+  year         = {2026}
+}
+
+@misc{srcrepos,
+  shorthand    = {SRC-R},
+  title        = {Repository Layer and Profile Store},
+  howpublished = {\texttt{scheme.repository.ts}, \texttt{profile.repository.ts}, \texttt{match-log.repository.ts},
+                  \texttt{ingest-run.repository.ts}; \texttt{code/apps/api/db/migrations/0004\_profile\_store.sql}},
+  note         = {{Haqdaar.ai} project repository},
+  year         = {2026}
+}
+
+@misc{srcconsole,
+  shorthand    = {SRC-C},
+  title        = {Curator Console and Admin {API}},
+  howpublished = {\texttt{code/apps/web/}; \texttt{code/apps/api/src/admin/}},
+  note         = {{Haqdaar.ai} project repository},
+  year         = {2026}
+}
+
+@misc{srctests,
+  shorthand    = {SRC-T},
+  title        = {Automated Tests},
+  howpublished = {\texttt{code/apps/api/tests/} (6 Jest suites);
+                  \texttt{code/apps/caller-site/tests/scroll-sequence.test.mjs}},
+  note         = {{Haqdaar.ai} project repository},
+  year         = {2026}
+}
+
+@misc{docsops,
+  shorthand    = {DOCS},
+  title        = {Engineering Documentation: Requirements Traceability, Design, Testing and Operations},
+  howpublished = {\texttt{docs/requirements/traceability.md}, \texttt{docs/design/}, \texttt{docs/testing/},
+                  \texttt{docs/operations/README.md}},
+  note         = {{Haqdaar.ai} project repository},
+  year         = {2026}
+}

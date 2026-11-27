@@ -1,0 +1,877 @@
+%% =====================================================================
+%%  Haqdaar.ai -- UCS503P Software Engineering, Final Evaluation Report
+%%  Department template: tietreport.cls (TIET Report Class v1.0.4)
+%%
+%%  Build (Overleaf): upload this folder, set the compiler to pdfLaTeX,
+%%  and compile; Overleaf runs biber for the bibliography automatically.
+%%  Local build: latexmk -pdf main.tex
+%%  (or pdflatex main, biber main, pdflatex main, pdflatex main)
+%% =====================================================================
+\documentclass[a4paper]{tietreport}
+
+% Fonts and layout helpers
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[font=small,labelfont=bf,skip=6pt]{caption}
+
+% Bibliography configuration (unchanged from the department template)
+\usepackage[
+  date=year,
+  style=alphabetic,
+  backend=biber,
+  sorting=nty,
+  maxnames=5,
+  minnames=3,
+  maxalphanames=4,
+  minalphanames=3,
+  backref=true,
+  doi=false,
+  isbn=false,
+  url=false,
+  eprint=false
+]{biblatex}
+\addbibresource{references.bib}
+
+\hypersetup{
+  hidelinks,
+  pdftitle={Haqdaar.ai - UCS503P Software Engineering Final Report},
+  pdfauthor={Dibyanshu Samal, Gunagye Jain, Yash Jagwan}
+}
+
+% Small helpers
+\newcommand{\code}[1]{\nolinkurl{#1}}          % file paths and identifiers with underscores
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\setlist{itemsep=2pt,topsep=4pt}
+\renewcommand{\arraystretch}{1.25}
+\setlength{\parskip}{4pt}
+\hyphenation{Haqdaar PostgreSQL Sarvam myscheme Supabase NestJS}
+
+%% ==================================================
+%% Title page fields
+%% ==================================================
+\TitlePageHeader{%
+  UCS503P Software Engineering%
+}
+\ProjectTitle{%
+  Haqdaar.ai%
+}
+\ProjectSubTitle{%
+  A Multimodal, Deterministic Eligibility Matcher\\
+  for Indian Government Welfare Schemes%
+}
+\author{%
+  \texttt{1024030023} Dibyanshu Samal \\
+  \texttt{1024030019} Gunagye Jain \\
+  \texttt{1024030018} Yash Jagwan%
+}
+\TitlePageSubText{%
+  Subgroup \texttt{3C11}, Group No.\ 1 \\
+  BE Third Year, Computer Engineering%
+}
+\AdvisorName{%
+  Paramveer Sidhu%
+}
+\TitlePageFooterText{{%
+    \large Final Evaluation \\[0.2cm]
+    \bfseries Computer Science and Engineering
+    Department%
+  } \\[0.15cm]
+  Thapar Institute of Engineering and Technology,
+  Patiala \\[0.15cm]
+  November 2026%
+}
+
+%% ==================================================
+
+\begin{document}
+
+\maketitle
+
+\tableofcontents
+\listoffigures
+\listoftables
+
+% =====================================================================
+% CHAPTER 1: INTRODUCTION
+% =====================================================================
+
+\chapter{Introduction}
+
+\section{Background and Context}
+
+India runs thousands of welfare schemes at the central and state level: scholarships, pensions,
+housing grants, farm subsidies, loans for small businesses and many more. The national portal
+myscheme.gov.in lists more than 4,700 of them \cite{myscheme}. Each scheme has its own eligibility
+rules, usually written as legal prose that combines age limits, income ceilings, social category,
+state of residence, occupation and other conditions. A citizen who wants to know what they are
+entitled to has to read and cross-check these documents one at a time. The people who need the
+schemes most, such as low-income and rural families and first-generation smartphone users, are
+the least able to do that.
+
+Haqdaar.ai (\emph{haqdaar} is Hindi/Urdu for ``one who is rightfully entitled'') is our answer to
+this problem. A citizen describes their situation once, by filling a form, typing a sentence or
+speaking in their own language. The words are turned into editable form fields, and a
+deterministic rules engine in PostgreSQL decides which schemes they qualify for and shows the
+reason for every match. This report describes the finished system and evaluates it against the
+software requirements specification (SRS) in our mid-semester report \cite{midsem}, which in
+turn followed the project proposal \cite{proposal} and IEEE Std 830 \cite{ieee830}.
+
+\subsection{Problem Statement}
+
+Our mid-semester report identified three gaps in the tools a citizen can use today
+\cite{midsem}. Static portals require the user to already know what to search for; they do not
+match a person to schemes. Assistants built on large language models (LLMs) are conversational,
+but they are not deterministic: a model can state an eligibility rule that does not exist, and a
+wrongly reported ``you are not eligible'' sends a citizen away from a benefit they were entitled
+to. Typed-form-only tools exclude people with low literacy or little typing comfort.
+
+The problem we set out to solve was therefore: \emph{let a citizen describe themselves in the way
+that is easiest for them, and decide their eligibility for every scheme in the national corpus in
+a way that is correct, explainable, reproducible and fast.} The constraint that shapes the whole
+design is that a language model may help with \emph{understanding the citizen's words}, but it
+must never take part in \emph{deciding eligibility}.
+
+\section{Project Objectives}
+
+The objectives below are the ones fixed in the mid-semester SRS \cite{midsem}. Chapter~\ref{ch:results}
+measures each of them.
+
+\begin{enumerate}
+  \item \textbf{Multimodal, correctable input (FR-01 to FR-04).} Accept a citizen profile through a
+    typed form or voice dictation, use speech-to-text and an LLM only to fill structured fields,
+    and place every extracted value in an editable field before anything is decided.
+  \item \textbf{Deterministic, explainable matching (FR-05, FR-06, FR-10, FR-11; NFR-01, NFR-02).}
+    Decide eligibility with a PostgreSQL/JSONB rules engine and no LLM, return the satisfied rules
+    as reasons, log every match, and finish the matching query in under 500\,ms.
+  \item \textbf{Real-scale scheme corpus (FR-07 to FR-09; NFR-07).} Build the corpus with a polite
+    batch scraper of myscheme.gov.in (target: at least 150 schemes), normalise eligibility text into
+    rules, flag what cannot be normalised for a curator, and refresh without duplicates.
+  \item \textbf{Quality attributes (NFR-03 to NFR-06).} Keep the typed form working when AI services
+    fail, work on mobile devices, store only the fields needed for matching, keep keys server-side,
+    and organise the code into controllers, services and repositories with unit tests.
+\end{enumerate}
+
+\section{Scope and Relation to the Mid-Semester Report}
+
+The scope is the one stated in the SRS \cite{midsem}: Haqdaar.ai finds and explains eligibility.
+It does not submit applications, does not authenticate citizens against government identity
+systems, and its results are informational rather than a legal decision. All seven use cases
+(UC-01 to UC-07), eleven functional requirements and seven non-functional requirements of the
+mid-semester report are implemented. Where the final system goes further than the report
+promised, the addition is compatible with it:
+
+\begin{itemize}
+  \item The corpus holds \textbf{4,771 schemes} (714 central and 4,057 state schemes) instead of
+    the minimum of 150.
+  \item Besides the form and voice input, a citizen can also type a free-text description; it uses
+    the same extraction step as voice (FR-03).
+  \item A match result is either \emph{eligible} (every condition satisfied) or \emph{likely}
+    (no condition fails, but one or more could not be checked because a field was left blank).
+    This keeps blanks from silently excluding a scheme, in line with the report's concern about
+    false exclusions.
+  \item The citizen interface is available in English and Hindi, and voice input accepts eleven
+    languages: English and ten Indian languages.
+  \item The system is deployed publicly (Section~\ref{sec:deploy}).
+\end{itemize}
+
+% =====================================================================
+% CHAPTER 2: METHODOLOGY AND DESIGN
+% =====================================================================
+
+\chapter{Methodology and Design}
+
+\section{System Architecture}
+
+\subsection{High-Level Design}
+
+The architecture is the layered design of the mid-semester report (Figure~\ref{fig:arch}). The
+presentation layer is a Next.js web application \cite{nextjs} with a typed form, a voice
+recorder, editable profile fields and a results view. The API layer is a NestJS REST service
+\cite{nestjs}. The AI services, Sarvam AI for speech-to-text \cite{sarvam} and Groq-hosted
+Llama~3 for text-to-fields extraction \cite{groq}, are called only by the API and only for
+extraction. The deterministic matching core is PostgreSQL with JSONB rules \cite{pgjson}, which
+holds the profile store, the scheme corpus and the match log. Offline ingestion is a batch
+scraper and normaliser that upserts schemes into the corpus.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\textwidth]{figures/fig_architecture.jpg}
+  \caption{High-level layered architecture (mid-semester design, implemented as shown)}
+  \label{fig:arch}
+\end{figure}
+
+The implementation has three deployable applications and one database:
+
+\begin{itemize}
+  \item \textbf{API} (\code{code/apps/api}): the NestJS service and its command-line tool, which
+    runs migrations, the scraper and the ingester.
+  \item \textbf{Citizen site} (\code{code/apps/caller-site}): the Next.js 16 website where a
+    citizen checks eligibility and browses schemes.
+  \item \textbf{Curator console} (\code{code/apps/web}): a Next.js 14 application for the
+    Admin/Curator actor. It starts and monitors corpus runs, reviews and edits flagged rules, and
+    audits or replays logged matches.
+  \item \textbf{Database}: PostgreSQL. Its data model is shown in Figure~\ref{fig:datamodel}.
+\end{itemize}
+
+\subsection{Technical Stack}
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \begin{tabularx}{\textwidth}{@{}l Y@{}}
+    \toprule
+    \textbf{Layer} & \textbf{Technologies} \\
+    \midrule
+    API & Node.js 24, TypeScript, NestJS 12 (Express), \texttt{pg}, Zod validation \\
+    Matching core & PostgreSQL 16 (development) and 17 (hosted), JSONB rules, SQL functions
+      \texttt{haqdaar\_eval} and \texttt{haqdaar\_match} \\
+    AI services & Sarvam AI speech-to-text (\texttt{saaras:v3}); Groq chat completions in JSON mode
+      (\texttt{llama-3.3-70b-versatile}) \\
+    Citizen site & Next.js 16, React 19, TypeScript; English and Hindi interface \\
+    Curator console & Next.js 14, React 18, Tailwind CSS, server actions \\
+    Testing & Jest (unit and SQL integration), Node test runner with Puppeteer (browser
+      regression), TypeScript compiler checks \\
+    Deployment & Vercel (three projects; API as a serverless function in region \texttt{sin1}),
+      Supabase PostgreSQL, GitHub Actions for the weekly corpus refresh \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Technology stack}
+  \label{tab:stack}
+\end{table}
+
+\section{Implementation Details}
+
+\subsection{Core Functionality}
+
+\paragraph{Profile capture (FR-01, FR-02, FR-04).}
+The check page of the citizen site has three ways in: a microphone control, a free-text box and
+the profile form itself \cite{srcprofile}. The form has five required fields (age, gender, state,
+area of residence and social category) and optional fields for annual family income, marital
+status, occupation, employment, student status, disability and disability percentage, BPL card,
+minority community, government employment and economic distress. Voice recording is limited to
+60 seconds. The audio is uploaded to \texttt{POST /api/profile/voice}, transcribed by Sarvam AI,
+and the transcript is shown in the text box, so a misheard word can be corrected and extracted
+again. Extracted values are written into the form and marked ``from your words''
+(Figure~\ref{fig:shot-extracted}). Matching always uses the values currently in the form.
+
+\paragraph{Structured extraction (FR-03).}
+The LLM has exactly one job: turning a transcript into a JSON object with fixed keys. The API
+sends the transcript to Groq with temperature~0, JSON output mode and a system prompt that lists
+the allowed keys and values and tells the model never to guess, for example never to infer a
+caste from a name or a state from the language spoken. The reply is not trusted. Unknown keys are
+discarded, and every value goes through the same normaliser as form input, which accepts
+aliases, converts number words (including Hindi number words) and range-checks every field.
+Values that fail validation are dropped and listed, so the field stays blank for the citizen to
+fill (UC-02, extension 5a). If no Groq key is configured, or Groq is unavailable or rejects the
+request, a deterministic keyword extractor fills the fields instead and the citizen is told so
+(NFR-03). The model never sees scheme data.
+
+\paragraph{Rules as data.}
+Each scheme's eligibility is stored in its \texttt{rules} column as a JSON document with a list of
+predicates. A predicate names a profile field, an operator (\texttt{in}, \texttt{eq},
+\texttt{gte}, \texttt{lte} or \texttt{between}), a value, an optional stricter band, a strength
+(\emph{hard} or \emph{soft}), its source and a human-readable label. For example:
+
+\begin{verbatim}
+{ "field": "age", "op": "between", "value": [18, 40],
+  "strict": [18, 35], "strength": "hard",
+  "src": "myscheme-facet", "label": "Age 18-40" }
+\end{verbatim}
+
+\paragraph{Deterministic matching (FR-05, FR-06, NFR-01).}
+\texttt{POST /api/match} validates the profile and rejects a request with missing or unreadable
+required fields, naming them (UC-04, extension 2a). It then calls the SQL function
+\texttt{haqdaar\_match(profile)} once \cite{srcmatcher}. For every scheme that is not withdrawn,
+\texttt{haqdaar\_eval} evaluates each predicate against the profile and returns \emph{pass},
+\emph{fail} or \emph{unknown}. The result is unknown when the citizen left the field blank, when
+the value lies inside the documented range but outside the stricter band, or when a soft
+predicate would otherwise fail. A scheme with any failing predicate is excluded. A scheme with
+unknown predicates is returned as \emph{likely}, together with the conditions to confirm, and
+all others are \emph{eligible}. The function returns the passed predicates, and the API phrases
+each one from the citizen's own profile, for example ``You are 45; the scheme covers ages 18--60''
+(FR-06). Two performance changes from migration \texttt{0003} keep the results identical: the
+predicate evaluator is written as plain SQL that the planner inlines, and a scheme whose first
+hard state rule excludes the citizen's state is skipped before its predicates are evaluated.
+No language model is called anywhere in this path.
+
+\paragraph{Ranking.}
+The ranking is deterministic (UC-04, step~6). Schemes that are still open come before closed
+ones. Within that, a scheme scores higher when the citizen satisfies more conditions that are
+specific to them, gets a small bonus when its category fits the profile, and loses half a point
+for every condition still to be confirmed. Eligible schemes come before likely ones, and ties are
+broken by name and slug in code-point order, so the order does not depend on the server's locale.
+The same profile against the same corpus version therefore always returns the same ordered list.
+
+\paragraph{Corpus ingestion (FR-07, FR-09, NFR-07).}
+The scraper reads the public JSON API that the myscheme.gov.in website itself uses
+\cite{myscheme, srcingest}. It works in four stages:
+\begin{enumerate}
+  \item the scheme listing (100 cards per page);
+  \item the portal's own eligibility tags, recovered by querying each value of each filter
+    (gender, caste, residence, marital status, employment, occupation, and the yes/no tags such as
+    disability, minority and BPL);
+  \item exact age and disability-percentage limits, recovered by probing the portal's range filter;
+  \item each scheme's detail page and documents list.
+\end{enumerate}
+All requests go through one throttle (one request every 350\,ms, three workers) with exponential
+backoff that honours \texttt{Retry-After}. Responses are cached on disk, so an interrupted run
+resumes where it stopped. The ingester upserts schemes in one transaction, keyed on the
+scheme's source URL and a content hash, so a repeated run updates rather than duplicates
+(FR-09). It withdraws schemes that have disappeared only when the listing was complete. Every run
+is recorded in \texttt{ingest\_runs} with the number of schemes listed, added, updated,
+unchanged, withdrawn, failed and flagged (UC-06, step~6), and each successful run becomes a new
+corpus version.
+
+\paragraph{Rule normalisation and curation (FR-08, UC-07).}
+The normaliser turns the portal's tags and probed ranges into hard predicates, and parses income
+ceilings out of the eligibility text with regular expressions. Each extracted ceiling becomes a
+predicate whose source is \texttt{eligibility-text}. When a scheme's text mentions conditions
+that the normaliser cannot turn into a rule, the scheme is stored with
+\texttt{review\_status = 'flagged'} and the reasons. The curator console lists flagged schemes in
+a review queue, where the curator can approve them or edit their predicates. Every edit is
+validated, stored in \texttt{curator\_edits} with the old and new rules, and recorded as a new
+corpus version, so match logs stay reproducible (NFR-01) \cite{srcconsole}.
+
+\subsection{Secondary Features}
+
+\paragraph{Profile store and match log (FR-11, D1 and D3).}
+The mid-semester data-flow diagrams place a \emph{D1 Profile Store} before matching and a
+\emph{D3 Match Log} after it (Figures~\ref{fig:dfd1} and~\ref{fig:dfd2}). In the final version,
+each confirmed profile sent for matching is first saved in the \texttt{profiles} table (migration
+\texttt{0004}), and the match log entry points to it through \texttt{profile\_id}
+\cite{srcrepos}. The match log also records the corpus version, input mode, eligible and likely
+counts, the ranked result and the duration. The curator console can \emph{replay} any logged
+match: it re-runs the stored profile and reports whether the list is identical and whether the
+corpus version has changed since. Only the fields used for matching are stored: no name, phone
+number, audio or transcript (NFR-05).
+
+\paragraph{Data model.}
+Figure~\ref{fig:datamodel} shows the five tables. The \texttt{schemes} table also holds a
+full-text search vector, which powers the scheme browser, and a generated column with the states
+allowed by the scheme's state rule, which the matcher uses to skip non-matching state schemes.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig_data_model.png}
+  \caption{Data model as built: D1 Profile Store, D2 Scheme Corpus and D3 Match Log}
+  \label{fig:datamodel}
+\end{figure}
+
+\paragraph{Controllers, services and repositories (NFR-06).}
+NFR-06 asks for decoupled modules of controllers, services and a repository layer. The API is
+organised exactly that way (Figure~\ref{fig:layers}). Controllers handle HTTP routing and
+request validation, services hold the use-case logic and contain no SQL, and four repositories
+(\texttt{SchemeRepository}, \texttt{ProfileRepository}, \texttt{MatchLogRepository} and
+\texttt{IngestRunRepository}) contain all the SQL behind one database adapter that manages the
+connection pool, migrations and transactions. A curator edit runs inside a single transaction
+that the scheme repository provides. The batch ingester and the command-line tool reuse the
+run repository, so run bookkeeping is written in one place.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig_api_layers.png}
+  \caption{API module structure: controllers, services and repositories}
+  \label{fig:layers}
+\end{figure}
+
+\paragraph{Results presentation (FR-10, UC-05).}
+Each result card shows the scheme name, a level badge (central or state) with the states covered,
+a short benefit summary, a ``Why it matched'' list of satisfied conditions, any conditions still
+to be checked, and links to the scheme's details and its official page
+(Figure~\ref{fig:shot-results}). The results can be filtered by level (central or state), by
+eligible-only, and by benefit category, and searched by keyword, as in UC-05 extension~1a and
+US-05. A separate \emph{Browse schemes} page offers full-text search over the whole corpus with
+level, state and category filters.
+
+\paragraph{Usability (NFR-04).}
+The citizen site works on phones as well as desktops (Figure~\ref{fig:shot-mobile}), keeps the
+microphone as the first, largest control, uses plain language, and switches between English and
+Hindi from every page. Each match result states the corpus version it was checked against and a
+note that the scheme authority makes the final decision.
+
+\paragraph{Security and privacy (NFR-05).}
+All traffic is served over HTTPS. The Sarvam and Groq keys, the database URL and the admin access
+code exist only as server-side environment variables. The API accepts browser requests only from
+the citizen site's origin (CORS allowlist), validates every request body with Zod, and limits
+voice uploads to 10\,MB. Curator endpoints require the access code in an \texttt{x-admin-code}
+header. The console keeps the code in an HTTP-only cookie and calls the API only from the server,
+so the code never reaches the browser's JavaScript.
+
+\paragraph{Deployment and operations.}\label{sec:deploy}
+The system is deployed on Vercel and Supabase (Figure~\ref{fig:deploy}) \cite{vercel, supabase}:
+\begin{itemize}
+  \item the citizen site at \url{https://haqdaarai.vercel.app};
+  \item the curator console at \url{https://haqdaarai-console.vercel.app};
+  \item the API at \url{https://haqdaarai-api.vercel.app/api/health}.
+\end{itemize}
+The API runs as one serverless function. Because Vercel's runtime cannot load the ES-module build
+of NestJS~12, the build compiles the API with the TypeScript compiler, which emits the decorator
+metadata that NestJS needs, and then bundles it into a single CommonJS file. The function is
+pinned to Vercel's Singapore region, next to the Supabase database, and the effect of that choice
+is measured in Section~\ref{sec:perf}. Long scrape runs cannot execute inside a serverless function,
+so on the hosted API the console's ``start run'' request is refused with a clear message. Runs
+are started from the command-line tool or the included weekly GitHub Actions workflow
+(``schedule fires'' in UC-06) \cite{docsops}.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig_deployment.png}
+  \caption{Deployment on Vercel and Supabase}
+  \label{fig:deploy}
+\end{figure}
+
+\section{Design Models and Their Implementation}
+
+This section reproduces the analysis models from the mid-semester report \cite{midsem} and
+notes how the final implementation realises each of them. None of the models had to be changed.
+One sequence diagram is new and shows the as-built request flow.
+
+\paragraph{Use case diagram.}
+All seven use cases in Figure~\ref{fig:usecase} are implemented: UC-01 to UC-05 on the citizen site, and
+UC-06 (scrape and ingest) and UC-07 (manage scheme rules) in the curator console and the
+command-line tool. The Admin/Curator actor signs in with a shared access code; separate curator
+accounts were not part of the mid-semester scope.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.92\textwidth]{figures/fig_usecase.jpg}
+  \caption[Use case diagram]{Use case diagram (mid-semester design \cite{midsem})}
+  \label{fig:usecase}
+\end{figure}
+
+\paragraph{Activity and swimlane diagram.}
+The four partitions in Figure~\ref{fig:activity} (web UI, API server, AI services and the
+PostgreSQL rules engine) correspond to the citizen site, the NestJS API, Sarvam/Groq and the SQL
+matcher. When Groq is not available, the extraction activity is carried out by the deterministic
+keyword extractor inside the API, and the flow is otherwise unchanged.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig_activity.jpg}
+  \caption[Activity and swimlane diagram]{Activity and swimlane diagram (mid-semester design \cite{midsem})}
+  \label{fig:activity}
+\end{figure}
+
+\paragraph{Data flow diagrams.}
+At Level~0 (Figure~\ref{fig:dfd0}), the Citizen sends a profile and receives matched schemes with
+reasons, the Admin/Curator sends rule updates and receives corpus reports (run history and the
+review queue), and myscheme.gov.in supplies the raw scheme data. At Level~1
+(Figure~\ref{fig:dfd1}), processes 1.0 to 5.0 are the check page, Sarvam transcription, field
+extraction, the SQL matcher and the results view, and process 6.0 is the offline scraper and
+ingester. The stores are the \texttt{profiles}, \texttt{schemes} and \texttt{match\_logs}
+tables. At Level~2 (Figure~\ref{fig:dfd2}), the sub-processes map to the code as follows:
+\begin{itemize}
+  \item 4.1 Normalise Profile: profile validation and normalisation;
+  \item 4.2 Build JSONB Query: conversion of the profile into the parameterised match document;
+  \item 4.3 Execute SQL Rule Match: \texttt{haqdaar\_match};
+  \item 4.4 Annotate Reasons: phrasing of the passed and unknown predicates;
+  \item 4.5 Rank and Persist: deterministic ranking and the match log insert.
+\end{itemize}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.95\textwidth]{figures/fig_dfd_level0.png}
+  \caption[DFD Level 0, context diagram]{DFD Level 0, context diagram (mid-semester design \cite{midsem})}
+  \label{fig:dfd0}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig_dfd_level1.png}
+  \caption{DFD Level 1 (mid-semester design); D1 is the \texttt{profiles} table}
+  \label{fig:dfd1}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig_dfd_level2.jpg}
+  \caption{DFD Level 2, the deterministic matching subsystem (mid-semester design)}
+  \label{fig:dfd2}
+\end{figure}
+
+\paragraph{Sequence diagram.}
+Figure~\ref{fig:sequence} follows one voice-based request through the system as built. In steps 11
+to 13, which store the profile, run the match and write the log, no language model is involved.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig_sequence.png}
+  \caption{Sequence diagram: from a voice profile to matched schemes (as built)}
+  \label{fig:sequence}
+\end{figure}
+
+% =====================================================================
+% CHAPTER 3: RESULTS AND EVALUATION
+% =====================================================================
+
+\chapter{Results and Evaluation}\label{ch:results}
+
+\section{Testing Methodology}
+
+We checked Haqdaar.ai in four ways. Each one answers a different question, so their results are
+reported separately.
+
+\begin{itemize}
+  \item \textbf{Unit testing.} Jest suites cover eligibility-text parsing, range recovery from
+    the portal's filter, rule normalisation, profile normalisation and the keyword extractor,
+    including Hindi number words, and the hosted-run guard of the admin service \cite{srctests}.
+  \item \textbf{Integration testing.} The SQL suite creates a throwaway database schema, runs every
+    migration, loads test schemes and exercises the real \texttt{haqdaar\_match} engine through
+    the match service and its repositories. It covers hard and soft predicates, strict bands,
+    unknown fields, repeatability, logging, replay, rejection of missing fields, and the profile
+    store.
+  \item \textbf{Browser regression testing.} A Puppeteer test drives the citizen site's home page
+    at desktop and mobile sizes and checks the scroll animation's captions, progressive frame
+    loading, failure fallback and memory use.
+  \item \textbf{Acceptance testing on the deployed system.} We exercised each use case on the
+    public deployment, called every API route, and measured the performance targets of NFR-02.
+\end{itemize}
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \begin{tabularx}{\textwidth}{@{}Y l l@{}}
+    \toprule
+    \textbf{Verification item} & \textbf{Scope} & \textbf{Result} \\
+    \midrule
+    API unit and SQL integration tests (Jest) & 6 suites & 63 of 63 passed \\
+    \quad eligibility-text parsing & 22 tests & passed \\
+    \quad profile normalisation and keyword extraction & 15 tests & passed \\
+    \quad SQL matching engine, log, replay, profile store & 11 tests & passed \\
+    \quad rule normaliser & 9 tests & passed \\
+    \quad range probe & 4 tests & passed \\
+    \quad admin service hosted-run guard & 2 tests & passed \\
+    Citizen site browser regression (live site) & 2 tests & passed \\
+    TypeScript checks (API, citizen site, console) & 3 apps & no errors \\
+    Production builds on Vercel & 3 apps & succeeded \\
+    API route check on the live deployment & 16 routes & 8 public: 200; 8 admin: 401 \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Verification of the submission version, 27 November 2026}
+  \label{tab:verification}
+\end{table}
+
+All 16 API routes were called on the live deployment. The eight public routes (health, scheme
+list, statistics, scheme detail, profile schema, text extraction, voice extraction and match)
+returned real data. The eight curator routes returned \texttt{401 Unauthorized} when called
+without the access code, as required. The curator routes' behaviour with a valid code is covered
+by the integration tests and by the console.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \begin{tabularx}{\textwidth}{@{}l l Y l@{}}
+    \toprule
+    \textbf{Case} & \textbf{Covers} & \textbf{Procedure and observed outcome} & \textbf{Result} \\
+    \midrule
+    TC-01 & UC-01, FR-01 & Form profile (45, female, Bihar, rural, SC, income Rs.\,80,000,
+      widowed, farmer) $\rightarrow$ 500 schemes with reasons (452 eligible, 48 likely) & Pass \\
+    TC-02 & UC-02, FR-02/03 & 9.4\,s English voice clip $\rightarrow$ exact transcript and 8
+      fields filled & Pass \\
+    TC-03 & UC-03, FR-04 & Free text $\rightarrow$ extracted fields highlighted ``from your
+      words'' and editable (Fig.~\ref{fig:shot-extracted}) & Pass \\
+    TC-04 & UC-04 ext.\ 2a & Unreadable \texttt{occupation} value $\rightarrow$ HTTP 400
+      naming the field; missing fields named (SQL test) & Pass \\
+    TC-05 & NFR-01, US-03 & Same profile matched twice $\rightarrow$ identical ordered list;
+      replay of a logged match identical (SQL test) & Pass \\
+    TC-06 & UC-05, FR-06/10 & Cards show level, benefit summary, satisfied rules and the
+      official link (Fig.~\ref{fig:shot-results}) & Pass \\
+    TC-07 & UC-05 ext.\ 1a & ``Central'' filter shows only central cards, ``State'' only state
+      cards; category filter narrows the list & Pass \\
+    TC-08 & FR-11, D1/D3 & 20 of 20 live matches returned a stored profile ID; the log is
+      linked to the stored profile (SQL test) & Pass \\
+    TC-09 & NFR-05 & Curator routes without the access code $\rightarrow$ 401 (8 of 8) & Pass \\
+    TC-10 & UC-06 (hosted) & Run request on the serverless API $\rightarrow$ 503 with
+      instructions; no run record created (unit test) & Pass \\
+    TC-11 & NFR-04 & Citizen site at 390\,px width: voice card and form usable
+      (Fig.~\ref{fig:shot-mobile}); browser tests at desktop and mobile sizes & Pass \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Acceptance test cases on the deployed system, 27 November 2026}
+  \label{tab:acceptance}
+\end{table}
+
+\section{Performance Metrics}\label{sec:perf}
+
+\paragraph{Matching and extraction (NFR-02).}
+We measured the hosted system on 27 November 2026 by sending 20 match requests with five
+different profiles, and 5 voice requests with the same 9.4-second English clip. The
+\emph{server-side} time is the \texttt{durationMs} the API reports. It covers validation, saving
+the profile, reading the corpus version, the SQL match and ranking. The \emph{round-trip} time
+was measured by the client in India and includes the network and any cold start of the function.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \begin{tabular}{@{}l r r l@{}}
+    \toprule
+    \textbf{Metric (hosted)} & \textbf{Target} & \textbf{Achieved} & \textbf{Sample} \\
+    \midrule
+    Match, server-side, median & $< 500$\,ms & 36\,ms & $n = 20$ \\
+    Match, server-side, 95th percentile & $< 500$\,ms & 94\,ms & $n = 20$ \\
+    Match, round trip from client, median & --- & 502\,ms & $n = 20$ \\
+    Voice extraction, end to end & $< 8$\,s & 2.3--2.6\,s & $n = 5$, 9.4\,s clip \\
+    Repeat of the same profile & identical list & identical & 500 schemes \\
+    \bottomrule
+  \end{tabular}
+  \caption{Performance against NFR-02 on the deployed system}
+  \label{tab:performance}
+\end{table}
+
+\paragraph{Corpus (FR-07, FR-08).}
+Table~\ref{tab:corpus} describes the corpus loaded in the hosted database (corpus version~3,
+built by run~4 on 22 November 2026, which took 96 minutes from the start of scraping to the end
+of ingestion).
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \begin{tabular}{@{}l r@{}}
+    \toprule
+    \textbf{Corpus measure} & \textbf{Value} \\
+    \midrule
+    Schemes (central / state) & 4,771 (714 / 4,057) \\
+    States and union territories covered & 36 \\
+    Benefit categories & 15 \\
+    Schemes with at least one structured rule & 4,703 (98.6\%) \\
+    Structured predicates in total & 14,515 (3.0 per scheme) \\
+    Schemes flagged for curator review & 173 (3.6\%) \\
+    Re-scrape of an unchanged portal (run 4): added / updated & 0 / 0 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Scheme corpus statistics}
+  \label{tab:corpus}
+\end{table}
+
+The most common conditions are state of residence (4,078 schemes) and age (4,022), followed by
+occupation (1,225), employment status (1,113), gender (828), annual income (794) and social
+category (771). Fewer schemes test student status, disability, marital status, residence,
+disability percentage, BPL status, minority status, economic distress and government employment.
+
+\section{Analysis}
+
+\paragraph{Objectives.}
+All four objectives from Section~1.2 are met. Input works through the form, free text and voice,
+and every extracted value lands in an editable field. Eligibility is decided only by SQL over
+JSONB rules, every result carries its reasons, and every match is logged with a stored profile.
+The corpus is 31 times the size the SRS required, and a full re-scrape of an unchanged portal
+added and updated nothing, which shows the refresh is idempotent. The matching time is well
+inside the target. Tables~\ref{tab:fr} and~\ref{tab:nfr} trace every requirement to its
+evidence.
+
+\paragraph{Co-locating compute and data.}
+The largest performance effect came from where the code runs, not from the SQL. In the first
+deployment, the API function ran in Vercel's default region and the database in Singapore, and
+the server-side match time was 1.36 to 1.43 seconds, because the profile write, corpus-version
+read, match query and log write each crossed continents. Pinning the function to Vercel's
+Singapore region brought the median to 36\,ms with no change to the code. On a local PostgreSQL
+the same match takes 57 to 74\,ms. Of the 502\,ms median round trip, most is network latency
+between the client and Singapore.
+
+\paragraph{Explaining uncertainty instead of hiding it.}
+For the Bihar example in TC-01, 48 of the 500 matches were \emph{likely} rather than
+\emph{eligible}. In each case a condition depended on a field the citizen had left blank, such as
+disability, or on a value inside a scheme's documented range but outside its stricter band. A
+binary engine would have had to either drop those schemes, which is the false exclusion the
+mid-semester report warns about, or report them as eligible without saying what still needs
+checking. Listing the conditions to confirm keeps every decision explainable.
+
+\paragraph{Limits of rule extraction.}
+Rules come from the portal's own eligibility tags and probed ranges, plus income ceilings parsed
+from the text. Conditions that exist only in free text, such as ``must have completed Class 10''
+or ``land holding below two hectares'', are not yet structured. Such schemes are flagged for
+review (173 of them) and the citizen sees the original eligibility text on the scheme page. The
+curator workflow corrects these one at a time, which is accurate but slow.
+
+\paragraph{Operational boundaries.}
+The hosted API cannot run the hour-long scrape inside a serverless function, so corpus refreshes
+come from the command-line tool or the scheduled GitHub workflow, which needs the database URL
+stored as a repository secret. Replay re-runs a logged profile against the \emph{current} corpus
+and reports whether the corpus version has changed since the original match. Reproducing a match
+exactly against an older corpus would require keeping corpus snapshots. We have not yet run a
+usability study with real users from the target groups. NFR-04 is verified by device testing and
+review, not by measured user performance.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \begin{tabularx}{\textwidth}{@{}l Y l@{}}
+    \toprule
+    \textbf{ID} & \textbf{Implementation and evidence} & \textbf{Status} \\
+    \midrule
+    FR-01 & Profile form with 5 required and 11 optional fields; TC-01 & Met \\
+    FR-02 & Sarvam AI speech-to-text, 11 languages; TC-02 & Met \\
+    FR-03 & Groq Llama 3 in JSON mode, output normalised and validated; keyword fallback; TC-02, TC-03
+      & Met \\
+    FR-04 & Extracted values in editable, highlighted fields; matching uses the form; TC-03 & Met \\
+    FR-05 & \texttt{haqdaar\_match} in PostgreSQL, no LLM in the path; SQL tests & Met \\
+    FR-06 & Satisfied predicates phrased from the profile; TC-06 & Met \\
+    FR-07 & Batch scraper of myscheme.gov.in; 4,771 schemes (target 150) & Exceeded \\
+    FR-08 & Normaliser; 173 schemes flagged; curator review queue and audited edits & Met \\
+    FR-09 & Upsert keyed on source URL and content hash; run 4 added 0, updated 0 & Met \\
+    FR-10 & Cards with name, level, benefit summary, reasons and official link; TC-06, TC-07 & Met \\
+    FR-11 & Every match logged with corpus version and stored profile; replay; TC-08 & Met \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Functional requirements traceability}
+  \label{tab:fr}
+\end{table}
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \begin{tabularx}{\textwidth}{@{}l Y l@{}}
+    \toprule
+    \textbf{ID} & \textbf{Implementation and evidence} & \textbf{Status} \\
+    \midrule
+    NFR-01 & Pure SQL evaluation, locale-independent ranking, new corpus version on every change;
+      TC-05 & Met \\
+    NFR-02 & Match 36\,ms median (target 500\,ms); voice 2.3--2.6\,s (target 8\,s);
+      Table~\ref{tab:performance} & Met \\
+    NFR-03 & Typed form always available; keyword fallback when the LLM fails; clear message when
+      voice is unavailable & Met \\
+    NFR-04 & Responsive layout, prominent microphone, plain English and Hindi; TC-11 (no user study
+      yet) & Met \\
+    NFR-05 & HTTPS; keys and access code server-side; only matching fields stored; TC-09 & Met \\
+    NFR-06 & Controllers, services and repositories (Fig.~\ref{fig:layers}); 63 automated tests & Met \\
+    NFR-07 & 350\,ms throttle, three workers, backoff with \texttt{Retry-After}, resumable cache & Met \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Non-functional requirements traceability}
+  \label{tab:nfr}
+\end{table}
+
+The user stories of the mid-semester report are met as well. For US-01 (voice entry), audio is
+uploaded as soon as recording stops, and the fields appear in 2.3 to 2.6 seconds. For US-02
+(review and correct), all values are editable and highlighted. US-03 (deterministic match) is
+shown by TC-05, US-04 (scraper) by Table~\ref{tab:corpus}, and US-05 (results with reasons) by
+TC-06 and TC-07.
+
+\section{Demonstration}
+
+Figures~\ref{fig:shot-home} to~\ref{fig:shot-console} are screenshots of the deployed system,
+taken on 27 November 2026.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/shot_home.jpg}
+  \caption{Citizen site home page}
+  \label{fig:shot-home}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/shot_extracted.jpg}
+  \caption{Fields extracted from a free-text description, highlighted and editable}
+  \label{fig:shot-extracted}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/shot_results.jpg}
+  \caption{Results with filters and the reasons each scheme matched}
+  \label{fig:shot-results}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.42\textwidth]{figures/shot_mobile.jpg}
+  \caption{Voice and text input on a 390\,px phone screen}
+  \label{fig:shot-mobile}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/shot_schemes.jpg}
+  \caption{Browsing all 4,771 schemes with search and filters}
+  \label{fig:shot-schemes}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/shot_console_signin.jpg}
+  \caption{Curator console sign-in}
+  \label{fig:shot-console}
+\end{figure}
+
+% =====================================================================
+% CHAPTER 4: CONCLUSION
+% =====================================================================
+
+\chapter{Conclusion}
+
+\section{Summary of Work}
+
+We built and deployed Haqdaar.ai as specified in the mid-semester report. It is a multimodal
+web application that takes a citizen's situation as form input, free text or speech in eleven
+languages, turns it into an editable profile, and matches it against 4,771 central and
+state welfare schemes. Matching is done by a PostgreSQL/JSONB rules engine that never calls a
+language model. The system has three parts: a NestJS API organised into controllers, services
+and repositories; a bilingual Next.js citizen site; and a curator console for corpus runs, rule
+review and match audits. A polite, resumable scraper builds the corpus from myscheme.gov.in. All
+eleven functional and seven non-functional requirements are met, 63 automated API tests and two
+browser tests pass, and the deployed system answers a match in a median of 36\,ms on the server.
+
+\section{Key Findings}
+
+\begin{itemize}
+  \item \textbf{Separating understanding from deciding works.} Restricting the LLM to filling
+    form fields, and validating its output like any other input, gave us the convenience of voice
+    and free text without letting the model influence eligibility. Every decision can be traced
+    to a rule and a profile field, and the same input always gives the same answer.
+  \item \textbf{The portal's own data is the best rule source.} Recovering eligibility from
+    myscheme.gov.in's filter tags and range filters gave structured rules for 98.6\% of schemes,
+    far more than parsing the eligibility prose alone could.
+  \item \textbf{A third outcome makes uncertainty visible.} Returning \emph{likely}, with the
+    conditions to confirm, avoided both false exclusions and overconfident inclusions when a
+    citizen leaves a field blank.
+  \item \textbf{Deployment topology matters as much as query design.} Placing the serverless API
+    in the same region as the database reduced the server-side match time from about 1.4\,s
+    to 36\,ms.
+\end{itemize}
+
+\section{Future Work and Recommendations}
+
+\begin{enumerate}
+  \item \textbf{Richer rule extraction.} Structure conditions that exist only in eligibility
+    prose (education level, land holding, family composition), with curator approval before any
+    new rule goes live.
+  \item \textbf{Usability study with target users.} Test voice and form input with rural, elderly
+    and first-time smartphone users in several languages, and measure task completion and errors.
+  \item \textbf{Corpus snapshots.} Keep each corpus version so that any logged match can be
+    replayed exactly against the rules that were in force at the time.
+  \item \textbf{Hosted scheduled refresh.} Store the database URL as a repository secret so the
+    weekly workflow refreshes the hosted corpus, and alert the curator when a run fails or flags
+    many schemes.
+  \item \textbf{More interface languages and accessibility.} Extend the interface beyond English
+    and Hindi, and carry out a screen-reader and keyboard accessibility audit.
+  \item \textbf{Application guidance.} Link each match to its documents checklist and to the
+    application process, without submitting applications on the citizen's behalf, which remains
+    out of scope.
+\end{enumerate}
+
+\section{Final Remarks}
+
+The mid-semester report argued that a citizen should never lose a benefit because a model
+misread a rule. The finished system keeps that promise: language models help it understand what a
+citizen says, and fixed, published rules decide what the citizen is entitled to. Haqdaar.ai is
+an informational tool, and the authority running each scheme makes the final decision. The next
+step is to measure, with the people it is meant for, how much easier it makes finding those
+entitlements.
+
+% =====================================================================
+% BIBLIOGRAPHY
+% =====================================================================
+
+\nocite{*}
+\printbibliography[heading=bibintoc]
+
+\end{document}

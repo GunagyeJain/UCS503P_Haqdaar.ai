@@ -10,6 +10,10 @@ every match.
 
 > UCS503P Software Engineering project · Thapar Institute of Engineering and Technology, Patiala
 
+**Live:** [haqdaar-sandy.vercel.app](https://haqdaar-sandy.vercel.app) (citizen site) ·
+[haqdaar-console.vercel.app](https://haqdaar-console.vercel.app) (curator console, access code
+required) · [API health](https://haqdaar-api-wine.vercel.app/api/health)
+
 ---
 
 ## The problem
@@ -116,6 +120,21 @@ npm test
 Unit tests cover text parsing, range recovery, rule normalisation, profile handling, the rule
 extractor, ranking and the phone-line flow; integration tests run the real SQL matching engine
 in a throwaway schema. See [docs/testing](docs/testing/testing.md).
+
+## Deployment
+
+All three parts run on Vercel, and the scheme database runs on Supabase PostgreSQL:
+
+| Part | URL |
+|---|---|
+| Citizen site | <https://haqdaar-sandy.vercel.app> |
+| Curator console | <https://haqdaar-console.vercel.app> |
+| API | <https://haqdaar-api-wine.vercel.app/api/health> |
+
+The API runs as a single serverless function (`code/apps/api/api/index.js`, built by
+`npm run build:vercel`). The Exotel phone line needs a long-lived WebSocket server, so it is
+available only when the app runs locally. Details and redeploy steps are in the
+[operations guide](docs/operations/README.md#hosted-deployment-vercel-supabase).
 
 ## Documentation
 

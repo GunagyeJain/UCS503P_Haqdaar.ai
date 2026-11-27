@@ -3,3 +3,7 @@ dist/
 coverage/
 .env
 build-preview/
+public/
+.vercel/
+build/
+.env*

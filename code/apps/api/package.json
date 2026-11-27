@@ -12,7 +12,8 @@
     "scrape": "node dist/cli.js scrape",
     "ingest": "node dist/cli.js ingest",
     "test": "node --experimental-vm-modules --no-warnings node_modules/jest/bin/jest.js",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "build:vercel": "npm run build && node scripts/bundle-serverless.mjs && node scripts/vercel-output.cjs"
   },
   "dependencies": {
     "@nestjs/common": "^12.1.2",
@@ -33,6 +34,7 @@
     "@types/node": "^24.0.0",
     "@types/pg": "^8.23.1",
     "@types/ws": "^8.18.2",
+    "esbuild": "^0.28.2",
     "jest": "^30.5.2",
     "ts-jest": "^29.4.14",
     "typescript": "~6.0.3"

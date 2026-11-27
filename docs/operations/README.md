@@ -57,6 +57,33 @@ The API window logs each call (`call …abc123 started`, `heard "…"`, `matched
 - Verify health, typed matching, provider failure fallback, curator sign-in and a representative replay.
 - Measure the report's query/extraction latency targets in the deployed environment.
 
+## Hosted deployment (Vercel + Supabase)
+
+| Part | Vercel project | URL |
+|---|---|---|
+| Citizen site (`code/apps/caller-site`) | `haqdaar` | <https://haqdaar-sandy.vercel.app> |
+| Curator console (`code/apps/web`) | `haqdaar-console` | <https://haqdaar-console.vercel.app> |
+| API (`code/apps/api`) | `haqdaar-api` | <https://haqdaar-api-wine.vercel.app/api/health> |
+
+The database is a Supabase PostgreSQL 17 project. The API reaches it through the Supabase
+transaction pooler (port 6543), set as `HAQDAAR_DATABASE_URL` in the Vercel project.
+
+- **API.** Vercel's Node runtime cannot `require()` ES modules, and NestJS 12 is ESM-only, so
+  `npm run build:vercel` compiles with `tsc` (which emits the decorator metadata Nest needs) and
+  then bundles `dist/serverless.js` with esbuild into one CommonJS file, `build/serverless.cjs`.
+  `api/index.js` is the serverless function, and `vercel.json` rewrites every path to it. The
+  migrations ship with the function and run on a cold start. Environment: `HAQDAAR_DATABASE_URL`,
+  `ADMIN_ACCESS_CODE`, `SARVAM_API_KEY`, `CORS_ORIGINS` (the citizen site's URL).
+- **Citizen site.** Environment: `NEXT_PUBLIC_API_URL` (the API URL, without `/api`).
+- **Curator console.** Environment: `HAQDAAR_API_URL` and `NEXT_PUBLIC_CITIZEN_SITE_URL`.
+- **Not hosted:** the Exotel phone line. It needs a long-lived WebSocket server, which Vercel
+  functions do not provide, so it runs only from a local `run.bat` with a tunnel.
+
+Redeploy each part from its folder with `npx vercel deploy --prod`. To load a new corpus into
+Supabase, run `node dist/cli.js migrate` against the session pooler (port 5432), then copy the
+`schemes`, `ingest_runs` and `curator_edits` data with `pg_dump --data-only`. Alternatively,
+point the weekly refresh workflow's `HAQDAAR_DATABASE_URL` secret at Supabase.
+
 ## Troubleshooting
 
 - No matches or zero corpus: check `/api/health`, database URL and completed ingest runs.

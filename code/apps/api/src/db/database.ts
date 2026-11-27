@@ -2,7 +2,9 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { Pool, PoolClient, QueryResultRow } from 'pg';
 
-export const MIGRATIONS_DIR = path.resolve(__dirname, '..', '..', 'db', 'migrations');
+// HAQDAAR_MIGRATIONS_DIR is set by the bundled serverless build (api/index.js), where __dirname differs.
+export const MIGRATIONS_DIR =
+  process.env.HAQDAAR_MIGRATIONS_DIR || path.resolve(__dirname, '..', '..', 'db', 'migrations');
 
 export class Database {
   readonly pool: Pool;

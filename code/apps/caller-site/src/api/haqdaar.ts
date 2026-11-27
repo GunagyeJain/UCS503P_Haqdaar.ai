@@ -59,16 +59,13 @@ export interface MatchResult {
   reasons: { condition: string; why: string }[];
   verify: string[];
   conditionsChecked: number;
-  /** the scheme singles out a group this citizen belongs to */
-  targeted?: boolean;
 }
 
 export interface MatchResponse {
   matchId: string;
   corpusVersion: number;
   durationMs: number;
-  /** `general`: schemes the citizen is not excluded from but that are not made for them (not listed) */
-  counts: { total: number; eligible: number; likely: number; central: number; state: number; open: number; general?: number };
+  counts: { total: number; eligible: number; likely: number; central: number; state: number; open: number };
   categories: { name: string; count: number }[];
   results: MatchResult[];
 }

@@ -23,30 +23,6 @@ match results. Retain cache/logs for diagnosis; reruns use the existing cache an
 also supports manual dispatch. It requires the GitHub repository secret `HAQDAAR_DATABASE_URL`
 for a reachable database. Do not place that credential in the workflow file.
 
-## Phone line (Exotel)
-
-Callers reach the same conversation as the web call demo through Exotel's Voicebot applet,
-which streams the call to `wss://<public host>/exotel/voicebot?sample-rate=16000`.
-
-1. `run.bat` starts PostgreSQL, the API, both websites and the tunnel, then prints the
-   Voicebot URL (also copied to the clipboard and written to `phone-line-url.txt`).
-2. **Fixed address (recommended):** set `NGROK_DOMAIN` in `.env` to your free ngrok dev domain
-   (install once: `winget install --id Ngrok.Ngrok -e`, then `ngrok config add-authtoken
-   <token>`). run.bat then tunnels through that domain, so the Voicebot URL
-   `wss://<NGROK_DOMAIN>/exotel/voicebot?sample-rate=16000` is set in Exotel once and never
-   changes. If ngrok is missing or fails, run.bat falls back to Cloudflare.
-3. **Without `NGROK_DOMAIN`:** a Cloudflare quick tunnel is used. Each **new** tunnel has a new
-   address: paste it into the Voicebot URL of the "Haqdaar Helpline" flow and Save (run.bat
-   opens `EXOTEL_FLOW_EDIT_URL`). A tunnel left running is reused, so restarting the apps
-   alone keeps the address. `stop.bat` ends the tunnel.
-4. The caller keys in `EXOTEL_CALL_PIN` (empty = no PIN), chooses a language (1 Hindi,
-   2 English, 3 Bengali, 4 Marathi, 5 Odia), answers by voice or keypad (digits are sent after
-   a 2-second pause), and hears the top two schemes for their area of interest.
-
-Only calls from `EXOTEL_ACCOUNT_SID` are accepted. No API key or secret is configured in
-Exotel. If calls connect and go silent, the Voicebot URL is usually an old tunnel address.
-The API window logs each call (`call …abc123 started`, `heard "…"`, `matched …`).
-
 ## Deployment checklist
 
 - Build each application using its own lockfile and package manager.
@@ -61,9 +37,9 @@ The API window logs each call (`call …abc123 started`, `heard "…"`, `matched
 
 | Part | Vercel project | URL |
 |---|---|---|
-| Citizen site (`code/apps/caller-site`) | `haqdaar` | <https://haqdaar-sandy.vercel.app> |
-| Curator console (`code/apps/web`) | `haqdaar-console` | <https://haqdaar-console.vercel.app> |
-| API (`code/apps/api`) | `haqdaar-api` | <https://haqdaar-api-wine.vercel.app/api/health> |
+| Citizen site (`code/apps/caller-site`) | `haqdaar` | <https://haqdaarai.vercel.app> |
+| Curator console (`code/apps/web`) | `haqdaar-console` | <https://haqdaarai-console.vercel.app> |
+| API (`code/apps/api`) | `haqdaar-api` | <https://haqdaarai-api.vercel.app/api/health> |
 
 The database is a Supabase PostgreSQL 17 project. The API reaches it through the Supabase
 transaction pooler (port 6543), set as `HAQDAAR_DATABASE_URL` in the Vercel project.
@@ -73,16 +49,15 @@ transaction pooler (port 6543), set as `HAQDAAR_DATABASE_URL` in the Vercel proj
   then bundles `dist/serverless.js` with esbuild into one CommonJS file, `build/serverless.cjs`.
   `api/index.js` is the serverless function, and `vercel.json` rewrites every path to it. The
   migrations ship with the function and run on a cold start. Environment: `HAQDAAR_DATABASE_URL`,
-  `ADMIN_ACCESS_CODE`, `SARVAM_API_KEY`, `CORS_ORIGINS` (the citizen site's URL).
+  `ADMIN_ACCESS_CODE`, `SARVAM_API_KEY` and `CORS_ORIGINS` (the citizen site's URL).
 - **Citizen site.** Environment: `NEXT_PUBLIC_API_URL` (the API URL, without `/api`).
 - **Curator console.** Environment: `HAQDAAR_API_URL` and `NEXT_PUBLIC_CITIZEN_SITE_URL`.
-- **Not hosted:** the Exotel phone line. It needs a long-lived WebSocket server, which Vercel
-  functions do not provide, so it runs only from a local `run.bat` with a tunnel.
 
-Redeploy each part from its folder with `npx vercel deploy --prod`. To load a new corpus into
-Supabase, run `node dist/cli.js migrate` against the session pooler (port 5432), then copy the
-`schemes`, `ingest_runs` and `curator_edits` data with `pg_dump --data-only`. Alternatively,
-point the weekly refresh workflow's `HAQDAAR_DATABASE_URL` secret at Supabase.
+Redeploy each part from its folder with `npx vercel deploy --prod`. A `NEXT_PUBLIC_` value is
+built into the site, so redeploy after changing it. To load a new corpus into Supabase, run
+`node dist/cli.js migrate` against the session pooler (port 5432), then copy the `schemes`,
+`ingest_runs` and `curator_edits` data with `pg_dump --data-only`. Alternatively, point the
+weekly refresh workflow's `HAQDAAR_DATABASE_URL` secret at Supabase.
 
 ## Troubleshooting
 

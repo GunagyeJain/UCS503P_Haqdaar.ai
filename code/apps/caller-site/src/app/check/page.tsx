@@ -63,10 +63,6 @@ export default function CheckPage() {
           setText(saved.text);
           setMode(saved.mode);
           setResult(saved.result);
-          // Opened from the phone-call demo: go straight to the results.
-          if (saved.result && window.location.hash === "#results") {
-            setTimeout(() => resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 350);
-          }
         }
       } catch {
         /* nothing saved */

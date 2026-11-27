@@ -7,8 +7,11 @@ situation once; the words land in an editable form; a PostgreSQL/JSONB rules eng
 language model) decides which of the **4,700+ central and state schemes on myscheme.gov.in**
 they qualify for, and shows the reason for every match.
 
-This folder holds the application code of the UCS503 project (see the [project README](../README.md)).
-All commands below run from this `code/` folder.
+UCS503 Software Engineering project, Thapar Institute of Engineering and Technology, Patiala:
+Dibyanshu Samal, Gunagye Jain, Yash Jagwan. Supervisor: Paramveer Sidhu.
+
+This folder holds the application code (see the [project README](../README.md)). All commands
+below run from this `code/` folder.
 
 ## Layout
 
@@ -20,9 +23,7 @@ All commands below run from this `code/` folder.
       caller-site/   Next.js 16: the citizen website (check eligibility, browse schemes)
       web/           Next.js 14: the curator console (runs, review queue, match audit)
     data/myscheme/raw/   scrape cache (git-ignored; rebuilt by `npm run scrape`)
-    ../docs/             requirements, design, development, testing and operations
-                         (rendered with MkDocs; see ../docs/index.md)
-    scripts/dev/         one-click run.bat / stop.bat (database, apps and phone line)
+    ../docs/             engineering documentation (MkDocs source; see ../docs/index.md)
 
 | What | Where |
 |---|---|
@@ -108,5 +109,5 @@ Start with the [documentation index](../docs/index.md) or [local setup](../docs/
 
 `apps/` contains deployable applications, `assets/source/` contains original media,
 `data/` contains local corpus data, `scripts/` contains repository tooling, and
-the repository-level `../docs/` folder contains engineering documentation. Framework configuration and
-lockfiles stay beside the application that owns them. `run.bat` / `stop.bat` here are convenient entry points.
+`docs/` contains engineering documentation. Framework configuration and lockfiles
+stay beside the application that owns them. Root launchers remain convenient entry points.

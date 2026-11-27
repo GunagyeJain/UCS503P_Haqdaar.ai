@@ -2,7 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { Database } from '../db/database';
 import { InjectDb } from '../db/database.module';
 import { normaliseProfileInput, Profile, ProfileSchema, REQUIRED_FIELDS, toMatchDocument } from '../domain/profile';
-import { isTargeting, Predicate, reasonFor, verifyFor } from '../domain/rules';
+import { Predicate, reasonFor, verifyFor } from '../domain/rules';
 import { rank } from './ranking';
 
 export type InputMode = 'form' | 'voice' | 'text';
@@ -27,17 +27,6 @@ export interface MatchResult {
   verify: string[];
   /** how many structured conditions this scheme has */
   conditionsChecked: number;
-  /** the scheme singles out a group this citizen belongs to (see isTargeting) */
-  targeted: boolean;
-}
-
-/**
- * The answer a citizen gets: the schemes made for people like them. Schemes they merely are
- * not excluded from (they pass only age/state limits, and most are not meant for individuals)
- * are left out and only counted, as counts.general.
- */
-export function shortlist(results: MatchResult[]): MatchResult[] {
-  return results.filter((r) => r.targeted);
 }
 
 @Injectable()
@@ -100,7 +89,6 @@ export class MatchService {
       reasons: r.passed.map((p) => ({ condition: p.label, why: reasonFor(p, profile) })),
       verify: r.verify.map((p) => verifyFor(p, profile)),
       conditionsChecked: Number(r.total),
-      targeted: r.passed.some(isTargeting),
     }));
   }
 
@@ -109,8 +97,7 @@ export class MatchService {
     const started = performance.now();
     const profile = this.validateProfile(input);
     const corpusVersion = (await this.db.one<{ v: number }>('select haqdaar_corpus_version() as v'))!.v;
-    const all = await this.run(profile);
-    const results = shortlist(all);
+    const results = await this.run(profile);
     const durationMs = Math.round(performance.now() - started);
     const eligible = results.filter((r) => r.status === 'eligible').length;
     const likely = results.length - eligible;
@@ -132,8 +119,6 @@ export class MatchService {
         central: results.filter((r) => r.level === 'central').length,
         state: results.filter((r) => r.level === 'state').length,
         open: results.filter((r) => !r.closed).length,
-        /** schemes the citizen is not excluded from but that are not made for them (not shown) */
-        general: all.length - results.length,
       },
       categories: countBy(results.flatMap((r) => r.categories)),
       results,
@@ -148,7 +133,7 @@ export class MatchService {
     );
     if (!log) throw new NotFoundException(`No match log ${id}`);
     const currentVersion = (await this.db.one<{ v: number }>('select haqdaar_corpus_version() as v'))!.v;
-    const now = shortlist(await this.run(ProfileSchema.parse(log.profile), log.created_at.toISOString().slice(0, 10)));
+    const now = await this.run(ProfileSchema.parse(log.profile), log.created_at.toISOString().slice(0, 10));
     const before = log.result.map(([slug, status]) => `${slug}:${status}`);
     const after = now.map((r) => `${r.slug}:${r.status}`);
     const identical = before.length === after.length && before.every((x, i) => x === after[i]);

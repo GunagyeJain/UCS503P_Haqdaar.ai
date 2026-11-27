@@ -1,11 +1,6 @@
 import { Controller, Get, Module } from '@nestjs/common';
 import { AdminController } from './admin/admin.controller';
 import { AdminService } from './admin/admin.service';
-import { CallController } from './call/call.controller';
-import { CallService } from './call/call.service';
-import { TranslateService } from './call/translate.service';
-import { TtsService } from './call/tts.service';
-import { VoicebotGateway } from './call/voicebot';
 import { Database } from './db/database';
 import { DatabaseModule, InjectDb } from './db/database.module';
 import { MatchController } from './match/match.controller';
@@ -31,7 +26,7 @@ class HealthController {
 
 @Module({
   imports: [DatabaseModule],
-  controllers: [HealthController, SchemesController, ProfileController, MatchController, CallController, AdminController],
-  providers: [SchemesService, MatchService, SttService, ExtractorService, TtsService, TranslateService, CallService, VoicebotGateway, AdminService],
+  controllers: [HealthController, SchemesController, ProfileController, MatchController, AdminController],
+  providers: [SchemesService, MatchService, SttService, ExtractorService, AdminService],
 })
 export class AppModule {}

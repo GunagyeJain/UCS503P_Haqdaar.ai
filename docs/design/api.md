@@ -20,16 +20,6 @@ The browser should fetch `/profile/schema` for allowed values, required fields a
 - `POST /match`: `{ "profile": { ... }, "inputMode": "form" }`; mode also accepts
   `voice` and `text`. Missing mandatory fields cause validation failure. Results include
   eligible/likely matches, reasons and conditions requiring verification.
-- `POST /call/turn`: one turn of the phone-line (IVR) demo. Stateless: the browser sends
-  `{ "stage": "menu" | "start" | "answer", "language": "hi" | "en", "asked", "attempt",
-  "text", "profile", "skipped" }` and gets back the agent's line (`say`), Sarvam voice clips
-  (`audio`, base64 WAV, or `null` so the browser reads `voice` itself), the updated state,
-  and `done`. The call asks only for missing fields (the five required ones, then
-  occupation and income once each); when it is done the response carries `match`, from
-  the same matcher as `POST /match` (logged with input mode `voice`).
-- `POST /call/listen`: multipart field `audio` (up to 5 MiB) and `language` (`hi`/`en`).
-  Returns `{ "text", "available" }`; `available: false` means speech-to-text is down and
-  the browser falls back to its own recogniser.
 
 ## Curator endpoints
 

@@ -1,6 +1,4 @@
-import {
-  CASTES, EMPLOYMENT_STATUSES, GENDERS, LABELS, MARITAL_STATUSES, OCCUPATIONS, Profile, ProfileField, RESIDENCES,
-} from './profile';
+import { LABELS, Profile, ProfileField } from './profile';
 
 /**
  * Eligibility rules are data (report §1.1 "Rules as data"): each scheme stores a JSONB
@@ -36,55 +34,6 @@ export interface RuleSet {
 }
 
 export const EMPTY_RULES: RuleSet = { version: 1, all: [] };
-
-/** Every value an enum field can take: a list that names them all excludes nobody. */
-const ENUM_SIZE: Partial<Record<ProfileField, number>> = {
-  gender: GENDERS.length, caste: CASTES.length, residence: RESIDENCES.length,
-  marital_status: MARITAL_STATUSES.length, employment_status: EMPLOYMENT_STATUSES.length,
-  occupation: OCCUPATIONS.length,
-};
-
-/**
- * Does this condition single out a group of people? A scheme is "made for" a citizen when a
- * condition they pass is targeting: an occupation, being a student, a disability, BPL, a
- * minority, an income ceiling, or a specific gender / caste / marital status. Age, state and
- * rural/urban limits are not: nearly every scheme has them, so passing only those means the
- * citizen is merely not excluded (most such schemes are not meant for individuals at all).
- */
-export const TARGETED_INCOME_CEILING = 800_000;
-
-function incomeCeiling(p: Predicate): number {
-  return Array.isArray(p.value) ? Number(p.value[1]) : Number(p.value);
-}
-
-export function isTargeting(p: Predicate): boolean {
-  if (p.field === 'age' || p.field === 'state' || p.field === 'residence') return false;
-  switch (p.op) {
-    case 'in': {
-      if (!Array.isArray(p.value)) return false;
-      const values = p.value as string[];
-      // Lists that still take almost everyone do not single anyone out:
-      // "General, SC or ST applicants", "for women or men".
-      if (p.field === 'caste' && values.includes('general')) return false;
-      if (p.field === 'gender' && values.includes('female') && values.includes('male')) return false;
-      const size = ENUM_SIZE[p.field];
-      return size === undefined || values.length < size;
-    }
-    case 'eq':
-      return p.value === true; // student, disability, bpl, minority…: "is not a government employee" is not
-    case 'lte':
-    case 'between': {
-      // An income ceiling targets lower-income families; ceilings above this are middle-class
-      // limits (e.g. housing-loan subsidies up to ₹12 lakh) that most applicants pass.
-      if (p.field === 'annual_income') return incomeCeiling(p) <= TARGETED_INCOME_CEILING;
-      return p.field === 'disability_percent';
-    }
-    case 'gte':
-      return p.field === 'disability_percent';
-    default:
-      return false;
-  }
-}
 
 export function rupees(n: number): string {
   // Indian digit grouping: 2,50,000

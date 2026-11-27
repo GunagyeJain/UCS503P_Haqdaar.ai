@@ -101,10 +101,6 @@ export default function Results({ data, onEdit }: { data: MatchResponse; onEdit:
         </button>
       </div>
 
-      {!!data.counts.general && (
-        <p className="hq-muted hq-small">{fmt(t.results.generalNote, { n: n(data.counts.general) })}</p>
-      )}
-
       {data.counts.total === 0 ? (
         <p className="hq-notice warn">{t.results.none}</p>
       ) : (

@@ -15,10 +15,6 @@ export default function SignInPage({ searchParams }: {
         <span className="eyebrow mt-5">{PLATFORM}</span>
       </div>
       <SignInForm next={searchParams.next ?? "/"} expired={searchParams.reason === "expired"} />
-      <p className="mt-6 text-center text-xs text-ink-soft">
-        For the Admin / Curator who runs the scraper and reviews scheme rules. The access code is
-        ADMIN_ACCESS_CODE in the API&apos;s .env.
-      </p>
     </main>
   );
 }

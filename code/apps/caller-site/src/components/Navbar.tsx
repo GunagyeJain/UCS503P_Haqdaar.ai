@@ -3,16 +3,13 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Phone } from "lucide-react";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { LANGUAGES } from "@/i18n/types";
-import { useCall } from "@/features/call/CallProvider";
 
 export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const { language, setLanguage, t } = useLanguage();
-  const { openCall } = useCall();
   const pathname = usePathname();
   // Every page opens on a dark painted hero, so the bar stays clear until the page scrolls.
   const solid = scrolled;
@@ -64,10 +61,6 @@ export default function Navbar() {
               <span className="text-fluid-nav">{l.label}</span>
             </Link>
           ))}
-          <button type="button" className="nav-call-btn" onClick={() => { setMenuOpen(false); openCall(); }}>
-            <Phone size={16} aria-hidden />
-            <span>{t.call.navButton}</span>
-          </button>
           <button
             onClick={() => setLanguage(other.code)}
             aria-label={`Switch to ${other.name}`}

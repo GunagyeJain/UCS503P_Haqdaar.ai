@@ -2,19 +2,16 @@
 
 import Link from "next/link";
 import { useLanguage } from "@/i18n/LanguageContext";
-import { useCall } from "@/features/call/CallProvider";
 
 /** Call-to-action strip and footer, in the original RAAHI page layout. Render inside .ed. */
 export default function Footer({ callbar = true }: { callbar?: boolean }) {
   const { t } = useLanguage();
-  const { openCall } = useCall();
   return (
     <>
       {callbar && (
         <div className="callbar">
           <span className="dev" lang="hi">जानिए आपका हक़ क्या है</span> — {t.footer.callbar}{" "}
           <Link href="/check">{t.nav.check} →</Link>
-          <button type="button" className="callbar-call" onClick={openCall}>{t.call.callbarCta}</button>
         </div>
       )}
       <footer>

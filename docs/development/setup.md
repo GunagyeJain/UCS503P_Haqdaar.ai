@@ -1,6 +1,6 @@
 # Local setup
 
-Run commands from `raahi/` unless an application directory is specified. Use Node.js 24,
+Run commands from the `code/` folder unless an application directory is specified. Use Node.js 24,
 npm, pnpm for the console, and PostgreSQL 16 (UTF-8). Docker is optional for local Postgres.
 
 1. Copy `.env.example` to `.env`; configure `HAQDAAR_DATABASE_URL` and a private

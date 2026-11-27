@@ -3,9 +3,8 @@
 import { useRef } from "react";
 import Link from "next/link";
 import { motion, useScroll, useTransform, MotionValue } from "framer-motion";
-import { ArrowRight, ChevronDown, Phone } from "lucide-react";
+import { ArrowRight, ChevronDown } from "lucide-react";
 import { useLanguage } from "@/i18n/LanguageContext";
-import { useCall } from "@/features/call/CallProvider";
 import { useScrollFrames } from "./useScrollFrames";
 
 /**
@@ -18,8 +17,6 @@ type Beat = { dev: string; en: string; body?: string; cta?: boolean };
 
 function Copy({ beat, opacity, y, cta, note }: { beat: Beat; opacity: MotionValue<number>; y: MotionValue<number>; cta: string; note: string }) {
   const visibility = useTransform(opacity, (value) => value > 0 ? "visible" : "hidden");
-  const { t } = useLanguage();
-  const { openCall } = useCall();
 
   return (
     <motion.div className="film-copy" style={{ visibility }}>
@@ -31,14 +28,9 @@ function Copy({ beat, opacity, y, cta, note }: { beat: Beat; opacity: MotionValu
       {beat.body && <p className="hsub">{beat.body}</p>}
       {beat.cta && (
         <>
-          <div className="cta-row">
-            <Link href="/check" className="cta">
-              {cta} <ArrowRight size={18} aria-hidden />
-            </Link>
-            <button type="button" className="cta ghost" onClick={openCall}>
-              <Phone size={17} aria-hidden /> {t.call.heroCta}
-            </button>
-          </div>
+          <Link href="/check" className="cta">
+            {cta} <ArrowRight size={18} aria-hidden />
+          </Link>
           <span className="hnote">{note}</span>
         </>
       )}

@@ -10,9 +10,9 @@ every match.
 
 > UCS503P Software Engineering project · Thapar Institute of Engineering and Technology, Patiala
 
-**Live:** [haqdaar-sandy.vercel.app](https://haqdaar-sandy.vercel.app) (citizen site) ·
-[haqdaar-console.vercel.app](https://haqdaar-console.vercel.app) (curator console, access code
-required) · [API health](https://haqdaar-api-wine.vercel.app/api/health)
+**Live:** [haqdaarai.vercel.app](https://haqdaarai.vercel.app) (citizen site) ·
+[haqdaarai-console.vercel.app](https://haqdaarai-console.vercel.app) (curator console, access
+code required) · [API health](https://haqdaarai-api.vercel.app/api/health)
 
 ---
 
@@ -32,19 +32,18 @@ rule and wrongly tell an eligible person they don't qualify, with no way to chec
 | **Explained results** | Every scheme comes back with the conditions the citizen met, anything they still need to confirm, and a link to the official page. Every match is logged and can be replayed. |
 | **Real scale** | A polite, resumable scraper reads the public myscheme.gov.in API and ingests the full corpus (4,771 schemes at the last refresh), refreshed weekly. |
 | **Curator console** | Admins trigger scrape/ingest runs, review rules the normaliser could not parse, edit scheme rules, and audit or replay past matches. |
-| **Phone line** | Citizens without a smartphone can call in: an Exotel Voicebot asks the same questions by voice in five languages and reads out the top matches. |
 
 ## Architecture
 
 ```
-citizen (form / voice / phone)                         curator
+citizen (form / text / voice)                          curator
           │                                               │
           ▼                                               ▼
 ┌────────────────────────┐   REST   ┌──────────────────────────────────────────────┐
 │ caller-site  (Next 16) │ ───────► │ api  (NestJS)                                │
 │ /check  /schemes       │          │  profile: Sarvam STT → Groq / rule extractor │
 └────────────────────────┘          │  match:   haqdaar_match()  (SQL, no model)   │
-┌────────────────────────┐ server   │  schemes, admin, call / Exotel voicebot      │
+┌────────────────────────┐ server   │  schemes, admin (curator access code)        │
 │ web console (Next 14)  │ actions  │  cli: migrate · scrape · ingest · refresh    │
 └────────────────────────┘ ───────► └──────────────────────┬───────────────────────┘
                                                            ▼
@@ -118,7 +117,7 @@ npm test
 ```
 
 Unit tests cover text parsing, range recovery, rule normalisation, profile handling, the rule
-extractor, ranking and the phone-line flow; integration tests run the real SQL matching engine
+extractor and ranking; integration tests run the real SQL matching engine
 in a throwaway schema. See [docs/testing](docs/testing/testing.md).
 
 ## Deployment
@@ -127,13 +126,12 @@ All three parts run on Vercel, and the scheme database runs on Supabase PostgreS
 
 | Part | URL |
 |---|---|
-| Citizen site | <https://haqdaar-sandy.vercel.app> |
-| Curator console | <https://haqdaar-console.vercel.app> |
-| API | <https://haqdaar-api-wine.vercel.app/api/health> |
+| Citizen site | <https://haqdaarai.vercel.app> |
+| Curator console | <https://haqdaarai-console.vercel.app> |
+| API | <https://haqdaarai-api.vercel.app/api/health> |
 
 The API runs as a single serverless function (`code/apps/api/api/index.js`, built by
-`npm run build:vercel`). The Exotel phone line needs a long-lived WebSocket server, so it is
-available only when the app runs locally. Details and redeploy steps are in the
+`npm run build:vercel`). Details and redeploy steps are in the
 [operations guide](docs/operations/README.md#hosted-deployment-vercel-supabase).
 
 ## Documentation

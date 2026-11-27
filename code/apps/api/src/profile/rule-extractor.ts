@@ -1,5 +1,4 @@
 import { normaliseProfileInput, parseRupees, Profile, STATES } from '../domain/profile';
-import { normaliseEnglishNumbers } from './english-numbers';
 import { normaliseHindiNumbers } from './hindi-numbers';
 
 /**
@@ -10,7 +9,7 @@ import { normaliseHindiNumbers } from './hindi-numbers';
  */
 
 const DEVANAGARI_DIGITS = '०१२३४५६७८९';
-export const HINDI_STATES: Record<string, string> = {
+const HINDI_STATES: Record<string, string> = {
   'उत्तर प्रदेश': 'Uttar Pradesh', 'मध्य प्रदेश': 'Madhya Pradesh', 'आंध्र प्रदेश': 'Andhra Pradesh',
   'हिमाचल प्रदेश': 'Himachal Pradesh', 'अरुणाचल प्रदेश': 'Arunachal Pradesh', 'पश्चिम बंगाल': 'West Bengal',
   'जम्मू कश्मीर': 'Jammu and Kashmir', 'जम्मू और कश्मीर': 'Jammu and Kashmir', 'तमिलनाडु': 'Tamil Nadu',
@@ -67,8 +66,8 @@ function flag(text: string, re: RegExp): boolean | undefined {
 }
 
 export function extractWithRules(transcript: string): Partial<Profile> {
-  const text = normaliseEnglishNumbers(normaliseHindiNumbers(transcript
-    .replace(/[०-९]/g, (d) => String(DEVANAGARI_DIGITS.indexOf(d)))))
+  const text = normaliseHindiNumbers(transcript
+    .replace(/[०-९]/g, (d) => String(DEVANAGARI_DIGITS.indexOf(d))))
     .replace(/\s+/g, ' ')
     .trim();
   const lower = text.toLowerCase();

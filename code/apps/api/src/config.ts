@@ -32,27 +32,6 @@ export const config = {
   sarvam: {
     apiKey: str('SARVAM_API_KEY'),
     sttModel: str('SARVAM_STT_MODEL', 'saaras:v3'),
-    // The phone-call demo's voice (Sarvam Bulbul text-to-speech).
-    ttsModel: str('SARVAM_TTS_MODEL', 'bulbul:v3'),
-    ttsSpeaker: str('SARVAM_TTS_SPEAKER', 'priya'),
-    ttsPace: num('SARVAM_TTS_PACE', 1.1),
-    ttsPitch: num('SARVAM_TTS_PITCH', 0),
-    ttsTemperature: num('SARVAM_TTS_TEMPERATURE', 0.6),
-    // Bengali, Marathi and Odia calls: answers are translated to English to be read.
-    translateModel: str('SARVAM_TRANSLATE_MODEL', 'mayura:v1'),
-  },
-  // The phone line: Exotel's Voicebot applet streams calls to /exotel/voicebot.
-  exotel: {
-    // Shared secret the Voicebot applet sends as the custom parameter "token"; calls
-    // without it are refused. Empty = no check (local testing only).
-    streamToken: str('EXOTEL_STREAM_TOKEN'),
-    // Only streams from this Exotel account (the `account_sid` in each call's start event)
-    // are accepted. Not a secret, so nothing sensitive has to be typed into Exotel.
-    accountSid: str('EXOTEL_ACCOUNT_SID'),
-    // PIN callers key in before the language menu (e.g. 1234). Empty = no PIN.
-    callPin: str('EXOTEL_CALL_PIN'),
-    // Must match the sample rate set on the Voicebot applet (8000, 16000 or 24000).
-    sampleRate: num('EXOTEL_SAMPLE_RATE', 16000),
   },
   groq: {
     apiKey: str('GROQ_API_KEY'),

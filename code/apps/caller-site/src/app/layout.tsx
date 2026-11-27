@@ -4,9 +4,7 @@ import Navbar from "@/components/Navbar";
 import "@/styles/globals.css";
 import "@/styles/haqdaar.css";
 import "@/styles/editorial.css";
-import "@/styles/call.css";
 import { LanguageProvider } from "@/i18n/LanguageContext";
-import { CallProvider } from "@/features/call/CallProvider";
 
 const baloo = Baloo_2({
   subsets: ["latin", "devanagari"],
@@ -56,10 +54,8 @@ export default function RootLayout({
       </head>
       <body className={`${baloo.variable} ${hind.variable} ${yatraOne.variable} ${besley.variable} ${manrope.variable}`}>
         <LanguageProvider>
-          <CallProvider>
-            <Navbar />
-            {children}
-          </CallProvider>
+          <Navbar />
+          {children}
         </LanguageProvider>
       </body>
     </html>

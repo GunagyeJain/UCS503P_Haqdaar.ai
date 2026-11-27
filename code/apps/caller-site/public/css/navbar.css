@@ -142,9 +142,3 @@
     gap: 20px;
   }
 }
-
-/* Wide screens: one line per link, with room for the call button. */
-@media (min-width: 1280px) {
-  .nav-links { gap: clamp(14px, 1.8vw, 40px); }
-  .nav-links a { white-space: nowrap; }
-}

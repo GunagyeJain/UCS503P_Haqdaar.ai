@@ -1,78 +1,52 @@
-# ===================================================================
-# Haqdaar.ai: files that never belong in Git.
-# Each app also has its own .gitignore for framework-specific output.
-# ===================================================================
-
-# --- Secrets and local configuration ---------------------------------
-# API keys, database URL, admin code. Only the template is committed.
+# Environment & Secrets
 .env
 .env.*
 !.env.example
 *.pem
 *.key
-*.crt
+*.cert
 secrets/
 
-# --- Dependencies ------------------------------------------------------
-node_modules/
-.pnpm-store/
-
-# --- Build output and caches -------------------------------------------
-dist/
-build/
-.next/
-out/
-.turbo/
-coverage/
-*.tsbuildinfo
-next-env.d.ts
-apps/api/build-preview/
-
-# --- Logs ---------------------------------------------------------------
-*.log
-npm-debug.log*
-pnpm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-
-# --- Data ----------------------------------------------------------------
-# The raw myscheme.gov.in scrape cache (about 10k JSON files, rebuilt by
-# `npm run scrape` in apps/api) and admin-triggered run logs.
-data/myscheme/raw/
-data/myscheme/logs/
-# Local database files and dumps (they hold citizen profiles from the match log).
+# Databases & Archives
 *.db
 *.sqlite
 *.sqlite3
-*.dump
+_to_delete/
+*.tar.gz
+*.zip
+
+# Dependencies & Builds
+node_modules/
+.next/
+dist/
+build/
+.turbo/
+__pycache__/
+*.pyc
+.venv/
+venv/
+env/
+ENV/
+
+# Logs & Caches
+*.log
+.DS_Store
+.pytest_cache/
+.mypy_cache/
+
+
+# Local database backups (contain beneficiary data)
 db/backups/
+
+# The local PostgreSQL install and its live data (contains beneficiary data)
 pgsql/
 
-# --- Media sources ---------------------------------------------------------
-# The original animation frames archive is large and kept locally; the encoded
-# WebP frames in apps/caller-site/public are what the site uses.
-assets/source/**/*.zip
-
-# --- Generated at run time --------------------------------------------------
-# Written by scripts/dev/run.bat; the tunnel address changes every run.
-phone-line-url.txt
-
-# --- Local tools, editors and OS files ----------------------------------------
-/.agent/
-/.claude/
+# Generated caches
+*.tsbuildinfo
 .impeccable/
-.vscode/
-.idea/
-*.swp
-.DS_Store
-Thumbs.db
-desktop.ini
 
-# --- Videos ----------------------------------------------------------------------
-# Screen/phone captures dropped in the repository root are source material (often over
-# GitHub's 100 MB limit). The finished pitch video stays local too: only its script
-# (docs/presentations/pitch-script.md) is in the repository.
-/*.mp4
-/*.mov
-/*.mkv
-docs/presentations/*.mp4
+# Haqdaar.ai: the raw myscheme.gov.in scrape cache (≈10k JSON files, rebuilt by
+# `npm run scrape` in apps/api) and admin-triggered run logs
+data/myscheme/raw/
+data/myscheme/logs/
+apps/api/build-preview/

@@ -26,7 +26,7 @@ The application code is in the repository's `code/` folder; its
 
 ## 2. Design
 
-- [Architecture](design/architecture.md): subsystems, ingestion, matching, the phone line and data stores.
+- [Architecture](design/architecture.md): subsystems, ingestion, matching and data stores.
 - [Design decisions](design/decisions.md): reasons behind the structure.
 - [API contract](design/api.md): endpoints, validation and authentication.
 
@@ -43,7 +43,7 @@ The application code is in the repository's `code/` folder; its
 
 ## 5. Deployment and operations
 
-- [Operations](operations/README.md): migrations, refresh, the phone line, recovery and troubleshooting.
+- [Operations](operations/README.md): migrations, refresh, hosted deployment, recovery and troubleshooting.
 - [Security](../code/SECURITY.md): secrets, personal data and deployment boundaries.
 
 ## 6. Journals

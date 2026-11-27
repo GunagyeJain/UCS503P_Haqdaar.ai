@@ -2,7 +2,7 @@
 
 NestJS 12 + PostgreSQL. Scrapes myscheme.gov.in, normalises eligibility into JSONB rules,
 extracts profile fields from voice or text, and matches citizens to schemes with a pure SQL
-engine. See [the architecture](../../../docs/design/architecture.md).
+engine. See [../../docs/ARCHITECTURE.md](../../../docs/design/architecture.md).
 
     npm install
     npm run build

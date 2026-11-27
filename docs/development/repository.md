@@ -1,8 +1,7 @@
 # Repository map
 
 The repository follows the UCS503 project template: application code lives in `code/`,
-documentation in `docs/`, weekly journals in `journals/`, and the
-proposal and reports in their own folders. Local tool configuration is not committed.
+documentation in `docs/`, and the proposal and reports in their own folders. Local tool configuration is not committed.
 
 ```text
 UCS503P_Haqdaar.ai/
@@ -39,7 +38,6 @@ UCS503P_Haqdaar.ai/
     development/         setup, repository map, workflow
     testing/             test strategy and verification
     operations/          running, refresh, deployment, troubleshooting
-  journals/              weekly individual journals
   project-proposal/      project proposal (LaTeX + PDF)
   project-report-prototype-stage/  mid-semester evaluation report
   project-report-final/  final report

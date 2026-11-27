@@ -44,9 +44,5 @@ The application code is in the repository's `code/` folder; its
 - [Operations](operations/README.md): migrations, refresh, hosted deployment, recovery and troubleshooting.
 - [Security](../code/SECURITY.md): secrets, personal data and deployment boundaries.
 
-## 6. Journals
-
-- [Weekly journals](../journals/README.md): one folder per team member.
-
 Update the relevant guide whenever a command, interface, path or behavior changes.
 Coverage claims refer to existing tests; performance targets are not measured guarantees.

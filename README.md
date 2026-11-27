@@ -74,7 +74,6 @@ This repository follows the UCS503 project template.
 │   └── run.bat  stop.bat             one-click launch on Windows
 ├── docs/                             engineering documentation
 │   ├── requirements/  design/  development/  testing/  operations/
-├── journals/                         weekly individual journals
 ├── project-proposal/                 project proposal (LaTeX + PDF)
 ├── project-report-prototype-stage/   mid-semester evaluation report
 └── project-report-final/             final report

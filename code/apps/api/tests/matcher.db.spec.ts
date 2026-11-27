@@ -3,6 +3,9 @@ import { Database } from '../src/db/database';
 import { ProfileSchema } from '../src/domain/profile';
 import { Predicate, predicateLabel } from '../src/domain/rules';
 import { MatchService } from '../src/match/match.service';
+import { MatchLogRepository } from '../src/match/match-log.repository';
+import { ProfileRepository } from '../src/profile/profile.repository';
+import { SchemeRepository } from '../src/schemes/scheme.repository';
 
 /**
  * Exercises the real SQL engine (haqdaar_eval / haqdaar_match) in a throwaway schema.
@@ -54,7 +57,7 @@ beforeAll(async () => {
       [`https://example.test/${s.slug}`, s.slug, s.slug, s.level, run!.id, JSON.stringify({ version: 1, all: s.rules }), s.close ?? null],
     );
   }
-  matcher = new MatchService(db);
+  matcher = new MatchService(new SchemeRepository(db), new MatchLogRepository(db), new ProfileRepository(db));
 }, 30_000);
 
 afterAll(async () => {
@@ -130,6 +133,18 @@ describe('haqdaar_match (SQL)', () => {
     const replay = await matcher.replay(out.matchId);
     expect(replay.identical).toBe(true);
     expect(replay.sameCorpus).toBe(true);
+  });
+
+  maybe('stores the confirmed profile (D1) and links the match log to it', async () => {
+    const out = await matcher.match({ age: 30, gender: 'male', state: 'Punjab', residence: 'urban', caste: 'obc' }, 'voice');
+    const stored = await db.one<{ input_mode: string; profile: Record<string, unknown>; linked: string }>(
+      `select p.input_mode, p.profile, l.profile_id::text as linked
+       from profiles p join match_logs l on l.profile_id = p.id where l.id = $1`,
+      [out.matchId],
+    );
+    expect(stored?.linked).toBe(out.profileId);
+    expect(stored?.input_mode).toBe('voice');
+    expect(stored?.profile).toMatchObject({ age: 30, gender: 'male', state: 'Punjab', residence: 'urban', caste: 'obc' });
   });
 
   maybe('rejects a profile with missing required fields, naming them', async () => {

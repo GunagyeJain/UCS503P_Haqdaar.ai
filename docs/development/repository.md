@@ -50,8 +50,10 @@ Application code belongs to its application, and feature-specific UI belongs to 
 Shared UI must not import a feature. Routes compose features and shared components.
 Keep API controllers focused on transport and validation, services on orchestration,
 domain modules on pure rules/types, and SQL/migrations under the API that owns the database.
-There is currently no generic repository layer: services use the `Database` adapter.
-Introduce a repository abstraction only when a concrete persistence boundary needs one.
+All SQL lives in repositories (`schemes/scheme.repository.ts`, `profile/profile.repository.ts`,
+`match/match-log.repository.ts`, `ingest/ingest-run.repository.ts`) over the shared `Database`
+adapter; services hold use-case logic and contain no SQL. The batch ingester keeps its bulk upsert in
+one transaction in `ingest/ingest.ts` and uses `IngestRunRepository` for run bookkeeping.
 
 Keep migrations, tests, configuration, package manifests and lockfiles with their owner.
 Do not relocate Next.js route directories or tooling configuration just to reduce root files.

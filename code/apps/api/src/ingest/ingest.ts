@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { Database } from '../db/database';
+import { IngestRunRepository } from './ingest-run.repository';
 import { SearchHit } from './myscheme.client';
 import { FacetIndex, normaliseScheme, SchemeRecord } from './normaliser';
 import { RangeProbeData, resolveRanges } from './range-probe';
@@ -68,9 +69,8 @@ export async function ingest(
   cacheDir: string,
   opts: { mode: 'scrape+ingest' | 'ingest'; triggeredBy: string; runId?: number; log: (m: string) => void },
 ): Promise<IngestSummary> {
-  const runId =
-    opts.runId ??
-    (await db.one<{ id: number }>('insert into ingest_runs (mode, triggered_by) values ($1, $2) returning id', [opts.mode, opts.triggeredBy]))!.id;
+  const runs = new IngestRunRepository(db);
+  const runId = opts.runId ?? (await runs.create(opts.mode, opts.triggeredBy));
 
   try {
     const { records, listingComplete, scrape } = loadRecords(cacheDir);
@@ -165,10 +165,7 @@ export async function ingest(
     );
     return summary;
   } catch (err) {
-    await db.query("update ingest_runs set status='failed', finished_at=now(), error=$2 where id=$1", [
-      runId,
-      (err as Error).message.slice(0, 2000),
-    ]);
+    await runs.markFailed(runId, (err as Error).message);
     throw err;
   }
 }

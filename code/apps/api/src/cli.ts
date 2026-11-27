@@ -1,6 +1,7 @@
 import { config } from './config';
 import { Database } from './db/database';
 import { ingest } from './ingest/ingest';
+import { IngestRunRepository } from './ingest/ingest-run.repository';
 import { MySchemeClient } from './ingest/myscheme.client';
 import { ALL_STAGES, MySchemeScraper, Stage } from './ingest/scraper';
 
@@ -69,18 +70,12 @@ const commands: Record<string, () => Promise<unknown>> = {
   refresh: () =>
     withDb(async (db) => {
       await db.migrate(log);
-      const runId =
-        Number(arg('run-id')) ||
-        (await db.one<{ id: number }>("insert into ingest_runs (mode, triggered_by) values ('scrape+ingest', $1) returning id", [
-          arg('triggered-by') ?? 'cli',
-        ]))!.id;
+      const runs = new IngestRunRepository(db);
+      const runId = Number(arg('run-id')) || (await runs.create('scrape+ingest', arg('triggered-by') ?? 'cli'));
       try {
         await runScrape(ALL_STAGES);
       } catch (err) {
-        await db.query("update ingest_runs set status='failed', finished_at=now(), error=$2 where id=$1", [
-          runId,
-          `scrape failed: ${(err as Error).message}`.slice(0, 2000),
-        ]);
+        await runs.markFailed(runId, `scrape failed: ${(err as Error).message}`);
         throw err;
       }
       return ingest(db, config.myscheme.cacheDir, { mode: 'scrape+ingest', triggeredBy: 'cli', runId, log });

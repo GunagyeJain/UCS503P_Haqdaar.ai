@@ -102,7 +102,7 @@ filled so the form can highlight them (US-02).
 | POST | `/api/profile/voice` | multipart `audio`, `language` → transcript + fields |
 | POST | `/api/match` | `{profile, inputMode}` → ranked schemes with reasons |
 | GET | `/api/admin/overview` · `/runs` · `/review` · `/matches` | curator views (header `x-admin-code`) |
-| POST | `/api/admin/runs` | `{mode: refresh \| ingest}` starts a batch job |
+| POST | `/api/admin/runs` | `{mode: refresh \| ingest}` starts a batch job (503 on the serverless deployment, where runs come from the CLI or the weekly workflow) |
 | PATCH | `/api/admin/schemes/:slug` | approve / flag / replace a scheme's rules |
 | GET | `/api/admin/matches/:id/replay` | re-run a logged match and compare |
 
@@ -113,4 +113,8 @@ filled so the form can highlight them (US-02).
 | `schemes` | the corpus: presentation fields, `rules` JSONB, review status, content hash, corpus version, generated full-text `search_doc` |
 | `ingest_runs` | every scrape, re-ingest and curator edit, with added/updated/flagged counts; changing runs are corpus versions |
 | `curator_edits` | old and new rules for every curator change |
-| `match_logs` | profile fields, corpus version, ranked result slugs, timing (no transcripts, no names) |
+| `profiles` | D1 Profile Store: each confirmed profile sent for matching, with its input mode (matching fields only) |
+| `match_logs` | D3: `profile_id` (-> `profiles`), profile fields, corpus version, ranked result slugs, timing (no transcripts, no names) |
+
+Data access goes through repositories (`SchemeRepository`, `ProfileRepository`, `MatchLogRepository`,
+`IngestRunRepository`); services contain no SQL.

@@ -29,7 +29,9 @@ Paths below are relative to the `code/` folder, which holds the application.
   Verify a repeated ingest against an unchanged cache and inspect run counts/audit history.
 - **FR-10 presentation**: citizen check `Results.tsx` and scheme routes. Manually verify
   reasons, official URLs and filtering, including empty/error states.
-- **FR-11 logging**: API `src/match/match.service.ts`, `match_logs` and console matches route.
+- **FR-11 logging**: API `src/match/match.service.ts` with `match-log.repository.ts` and `profile.repository.ts`;
+  every confirmed profile is saved in `profiles` (D1, migration `0004_profile_store.sql`) and its
+  `match_logs` row (D3) points to it. Console matches route for audit and replay.
   Database tests exercise logging/replay. Replay uses today's corpus, so changed rules can differ.
 
 ## Non-functional requirements
@@ -38,16 +40,18 @@ Paths below are relative to the `code/` folder, which holds the application.
   tests. Compare the same profile with the same corpus version. Historical corpus restoration
   is not implemented by the replay endpoint.
 - **NFR-02 performance**: report targets are matching below 500 ms and voice extraction below
-  8 seconds. Benchmark separately on the full corpus and representative network/hardware;
-  no performance acceptance result is implied by this reorganization.
+  8 seconds. Measured on the hosted deployment on 27 November 2026 (API in Vercel region `sin1`,
+  next to the Supabase database): server-side match median 36 ms, 95th percentile 94 ms (n = 20);
+  voice extraction end to end 2.3-2.6 s for a 9.4 s clip (n = 5). See the final report.
 - **NFR-03 reliability**: keyword extraction fallback and editable typed workflow. Exercise
   missing provider keys, provider failures, empty transcripts and interrupted requests.
 - **NFR-04 usability**: responsive citizen UI and language resources. Animation tests cover
   desktop/mobile captions; full keyboard, screen-reader and real-user usability checks remain separate.
 - **NFR-05 privacy/security**: server-side secrets, input validation and limited match logging.
   HTTPS is a deployment responsibility; review retention and provider data handling before release.
-- **NFR-06 maintainability**: three app boundaries, feature UI, API domain/services/database
-  adapter, colocated tests, engineering docs. No additional generic repository abstraction is claimed.
+- **NFR-06 maintainability**: three app boundaries, feature UI, and in the API controllers ->
+  services -> repositories (`SchemeRepository`, `ProfileRepository`, `MatchLogRepository`,
+  `IngestRunRepository`) over one `Database` adapter; colocated tests, engineering docs.
 - **NFR-07 polite scraping**: throttling/retries/cache in `src/ingest/myscheme.client.ts`;
   verify live source behavior and respect configured request limits.
 
@@ -55,8 +59,10 @@ Paths below are relative to the `code/` folder, which holds the application.
 
 UC-02 and US-01 map to transcription/extraction; UC-03 and US-02 to editable review;
 UC-04 and US-03 to matching; UC-05 and US-05 to result explanations; UC-06 and US-04 to
-scraping/ingestion. The report's diagrams describe logical flows, not necessarily separate
-physical stores: the current application does not introduce a standalone persistent profile store.
+scraping/ingestion; UC-07 to the console review queue and audited curator edits. The DFD stores
+map to tables: D1 Profile Store -> `profiles`, D2 Scheme Corpus -> `schemes`, D3 Match Log ->
+`match_logs`. On the hosted (serverless) API a console request to start a run is refused with a
+503 and instructions; runs come from the CLI or the weekly workflow.
 
 Record test command, date, environment, corpus version and any skipped checks when evaluating
 these criteria. Keep source code and tests authoritative for current behavior.

@@ -1,8 +1,9 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { Database } from '../db/database';
-import { InjectDb } from '../db/database.module';
 import { normaliseProfileInput, Profile, ProfileSchema, REQUIRED_FIELDS, toMatchDocument } from '../domain/profile';
-import { Predicate, reasonFor, verifyFor } from '../domain/rules';
+import { reasonFor, verifyFor } from '../domain/rules';
+import { ProfileRepository } from '../profile/profile.repository';
+import { SchemeRepository } from '../schemes/scheme.repository';
+import { MatchLogRepository } from './match-log.repository';
 import { rank } from './ranking';
 
 export type InputMode = 'form' | 'voice' | 'text';
@@ -31,7 +32,11 @@ export interface MatchResult {
 
 @Injectable()
 export class MatchService {
-  constructor(@InjectDb() private readonly db: Database) {}
+  constructor(
+    private readonly schemes: SchemeRepository,
+    private readonly logs: MatchLogRepository,
+    private readonly profiles: ProfileRepository,
+  ) {}
 
   /** UC-04 step 2: normalise, and reject naming any missing or unreadable field. */
   validateProfile(input: unknown): Profile {
@@ -49,28 +54,8 @@ export class MatchService {
   }
 
   async run(profile: Profile, today = new Date().toISOString().slice(0, 10)) {
-    const rows = await this.db.query<{
-      status: 'eligible' | 'likely';
-      passed: Predicate[];
-      verify: Predicate[];
-      slug: string;
-      name: string;
-      shortTitle: string | null;
-      level: 'central' | 'state';
-      states: string[];
-      categories: string[];
-      brief: string | null;
-      benefitType: string | null;
-      closeDate: string | null;
-      sourceUrl: string;
-      total: number;
-    }>(
-      `select m.status, m.passed, m.verify, s.slug, s.name, s.short_title as "shortTitle", s.level, s.states,
-              s.categories, s.brief, s.benefit_type as "benefitType", to_char(s.close_date, 'YYYY-MM-DD') as "closeDate",
-              s.source_url as "sourceUrl", jsonb_array_length(s.rules->'all') as total
-       from haqdaar_match($1::jsonb) m join schemes s on s.id = m.scheme_id`,
-      [JSON.stringify(toMatchDocument(profile))],
-    );
+    // DFD 4.2-4.3: one parameterised JSONB query, evaluated by haqdaar_match() in PostgreSQL.
+    const rows = await this.schemes.match(toMatchDocument(profile));
     const ranked = rank(rows, profile, today);
     return ranked.map<MatchResult>((r) => ({
       slug: r.slug,
@@ -92,23 +77,28 @@ export class MatchService {
     }));
   }
 
-  /** UC-04 end to end: validate, match, rank, log (FR-11), respond. */
+  /** UC-04 end to end: validate, store the profile (D1), match, rank, log (D3, FR-11), respond. */
   async match(input: unknown, mode: InputMode) {
     const started = performance.now();
     const profile = this.validateProfile(input);
-    const corpusVersion = (await this.db.one<{ v: number }>('select haqdaar_corpus_version() as v'))!.v;
+    const [profileId, corpusVersion] = await Promise.all([this.profiles.save(profile, mode), this.schemes.corpusVersion()]);
     const results = await this.run(profile);
     const durationMs = Math.round(performance.now() - started);
     const eligible = results.filter((r) => r.status === 'eligible').length;
     const likely = results.length - eligible;
-    const log = await this.db.one<{ id: string }>(
-      `insert into match_logs (corpus_version, input_mode, profile, eligible_count, likely_count, result, duration_ms)
-       values ($1, $2, $3, $4, $5, $6, $7) returning id`,
-      [corpusVersion, mode, JSON.stringify(profile), eligible, likely,
-       JSON.stringify(results.map((r) => [r.slug, r.status, r.score])), durationMs],
-    );
+    const matchId = await this.logs.insert({
+      profileId,
+      corpusVersion,
+      inputMode: mode,
+      profile,
+      eligible,
+      likely,
+      result: results.map((r) => [r.slug, r.status, r.score]),
+      durationMs,
+    });
     return {
-      matchId: log!.id,
+      matchId,
+      profileId,
       corpusVersion,
       durationMs,
       profile,
@@ -127,12 +117,9 @@ export class MatchService {
 
   /** NFR-01 check: re-run a logged match and compare it with what was returned then. */
   async replay(id: string) {
-    const log = await this.db.one<{ profile: Profile; result: [string, string, number][]; corpus_version: number; created_at: Date }>(
-      'select profile, result, corpus_version, created_at from match_logs where id = $1',
-      [id],
-    );
+    const log = await this.logs.findById(id);
     if (!log) throw new NotFoundException(`No match log ${id}`);
-    const currentVersion = (await this.db.one<{ v: number }>('select haqdaar_corpus_version() as v'))!.v;
+    const currentVersion = await this.schemes.corpusVersion();
     const now = await this.run(ProfileSchema.parse(log.profile), log.created_at.toISOString().slice(0, 10));
     const before = log.result.map(([slug, status]) => `${slug}:${status}`);
     const after = now.map((r) => `${r.slug}:${r.status}`);

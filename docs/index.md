@@ -1,5 +1,3 @@
-﻿![Tiet Logo](assets/tiet-logo.svg){ .tiet-logo }
-
 **UCS503: Software Engineering (Project)**  
 **TIET Patiala**
 
@@ -48,7 +46,7 @@ The application code is in the repository's `code/` folder; its
 
 ## 6. Journals
 
-- [Weekly journals](journals/): one folder per team member.
+- [Weekly journals](../journals/README.md): one folder per team member.
 
 Update the relevant guide whenever a command, interface, path or behavior changes.
 Coverage claims refer to existing tests; performance targets are not measured guarantees.

@@ -72,13 +72,12 @@ This repository follows the UCS503 project template.
 │   ├── apps/web/                     curator console
 │   ├── data/  scripts/  assets/      corpus cache, dev tooling, source media
 │   └── run.bat  stop.bat             one-click launch on Windows
-├── docs/                             engineering documentation (MkDocs site source)
+├── docs/                             engineering documentation
 │   ├── requirements/  design/  development/  testing/  operations/
 ├── journals/                         weekly individual journals
 ├── project-proposal/                 project proposal (LaTeX + PDF)
 ├── project-report-prototype-stage/   mid-semester evaluation report
-├── project-report-final/             final report
-└── mkdocs.yml                        documentation site configuration
+└── project-report-final/             final report
 ```
 
 ## Getting started

@@ -1,7 +1,7 @@
 # Repository map
 
 The repository follows the UCS503 project template: application code lives in `code/`,
-documentation in `docs/` (rendered with MkDocs), weekly journals in `journals/`, and the
+documentation in `docs/`, weekly journals in `journals/`, and the
 proposal and reports in their own folders. Local tool configuration is not committed.
 
 ```text
@@ -33,7 +33,7 @@ UCS503P_Haqdaar.ai/
     docker-compose.yml   local PostgreSQL entry point
     run.bat, stop.bat    one-click launchers (call scripts/dev)
     .env.example         API configuration template
-  docs/                  life-cycle documentation (MkDocs source):
+  docs/                  life-cycle documentation:
     requirements/        requirements traceability
     design/              architecture, design decisions, API contract
     development/         setup, repository map, workflow
@@ -43,8 +43,7 @@ UCS503P_Haqdaar.ai/
   project-proposal/      project proposal (LaTeX + PDF)
   project-report-prototype-stage/  mid-semester evaluation report
   project-report-final/  final report
-  .github/workflows/     MkDocs site build and scheduled ingestion
-  mkdocs.yml             documentation site configuration
+  .github/workflows/     scheduled scheme ingestion
 ```
 
 ## Placement rules

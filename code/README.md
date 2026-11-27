@@ -23,7 +23,7 @@ below run from this `code/` folder.
       caller-site/   Next.js 16: the citizen website (check eligibility, browse schemes)
       web/           Next.js 14: the curator console (runs, review queue, match audit)
     data/myscheme/raw/   scrape cache (git-ignored; rebuilt by `npm run scrape`)
-    ../docs/             engineering documentation (MkDocs source; see ../docs/index.md)
+    ../docs/             engineering documentation (see ../docs/index.md)
 
 | What | Where |
 |---|---|

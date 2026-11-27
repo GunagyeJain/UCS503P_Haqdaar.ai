@@ -28,7 +28,7 @@ rule and wrongly tell an eligible person they don't qualify, with no way to chec
 | | |
 |---|---|
 | **Multimodal input** | Fill a form, type a sentence, or speak in Hindi, English or another Indian language. Speech is transcribed by Sarvam AI and always lands in an editable text box, so a mis-heard word is never a dead end. |
-| **Deterministic matching** | A language model (Groq-hosted Llama 3) is used *only* to turn words into form fields; a deterministic keyword extractor takes over when no model is configured. Eligibility is decided by `haqdaar_match()`, a pure SQL function over each scheme's JSONB rules. The same profile against the same corpus always gives the same answer. |
+| **Deterministic matching** | A language model (Groq-hosted; Qwen 3.8 27B since Groq retired Llama 3) is used *only* to turn words into form fields; a deterministic keyword extractor takes over when no model is configured. Eligibility is decided by `haqdaar_match()`, a pure SQL function over each scheme's JSONB rules. The same profile against the same corpus always gives the same answer. |
 | **Explained results** | Every scheme comes back with the conditions the citizen met, anything they still need to confirm, and a link to the official page. Every match is logged and can be replayed. |
 | **Real scale** | A polite, resumable scraper reads the public myscheme.gov.in API and ingests the full corpus (4,771 schemes at the last refresh), refreshed weekly. |
 | **Curator console** | Admins trigger scrape/ingest runs, review rules the normaliser could not parse, edit scheme rules, and audit or replay past matches. |

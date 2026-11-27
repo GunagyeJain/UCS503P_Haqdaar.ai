@@ -182,6 +182,14 @@ promised, the addition is compatible with it:
   \item The system is deployed publicly (Section~\ref{sec:deploy}).
 \end{itemize}
 
+One change was outside our control. The mid-semester design named Groq-hosted Llama~3 as the
+extraction model. During the semester Groq retired its Llama~3 chat models, and none of them is
+available to our account any more. We kept Groq as the provider and the extractor's contract
+unchanged, compared the chat models Groq now offers on the same test sentences, and configured
+Qwen~3.8 27B, which was both the most accurate and the fastest (Table~\ref{tab:models}). The model
+is a configuration value (\texttt{GROQ\_MODEL}), and its role is exactly the one the SRS gives the
+LLM: turning words into form fields, never deciding eligibility.
+
 % =====================================================================
 % CHAPTER 2: METHODOLOGY AND DESIGN
 % =====================================================================
@@ -195,9 +203,9 @@ promised, the addition is compatible with it:
 The architecture is the layered design of the mid-semester report (Figure~\ref{fig:arch}). The
 presentation layer is a Next.js web application \cite{nextjs} with a typed form, a voice
 recorder, editable profile fields and a results view. The API layer is a NestJS REST service
-\cite{nestjs}. The AI services, Sarvam AI for speech-to-text \cite{sarvam} and Groq-hosted
-Llama~3 for text-to-fields extraction \cite{groq}, are called only by the API and only for
-extraction. The deterministic matching core is PostgreSQL with JSONB rules \cite{pgjson}, which
+\cite{nestjs}. The AI services, Sarvam AI for speech-to-text \cite{sarvam} and a Groq-hosted
+LLM for text-to-fields extraction \cite{groq} (Llama~3 in the mid-semester figure, Qwen~3.8 27B
+in the final system), are called only by the API and only for extraction. The deterministic matching core is PostgreSQL with JSONB rules \cite{pgjson}, which
 holds the profile store, the scheme corpus and the match log. Offline ingestion is a batch
 scraper and normaliser that upserts schemes into the corpus.
 
@@ -234,7 +242,7 @@ The implementation has three deployable applications and one database:
     Matching core & PostgreSQL 16 (development) and 17 (hosted), JSONB rules, SQL functions
       \texttt{haqdaar\_eval} and \texttt{haqdaar\_match} \\
     AI services & Sarvam AI speech-to-text (\texttt{saaras:v3}); Groq chat completions in JSON mode
-      (\texttt{llama-3.3-70b-versatile}) \\
+      (\texttt{qwen/qwen3.8-27b}) \\
     Citizen site & Next.js 16, React 19, TypeScript; English and Hindi interface \\
     Curator console & Next.js 14, React 18, Tailwind CSS, server actions \\
     Testing & Jest (unit and SQL integration), Node test runner with Puppeteer (browser
@@ -273,6 +281,29 @@ Values that fail validation are dropped and listed, so the field stays blank for
 fill (UC-02, extension 5a). If no Groq key is configured, or Groq is unavailable or rejects the
 request, a deterministic keyword extractor fills the fields instead and the citizen is told so
 (NFR-03). The model never sees scheme data.
+
+Table~\ref{tab:models} shows how we chose the model. We ran the extractor, unchanged, with each
+chat model Groq offered on 27 November 2026, using three sentences: an English description, a
+romanised Hindi (Hinglish) one, and one in Devanagari Hindi. A sentence counts as handled when the
+model's reply passed validation; otherwise the keyword fallback took over.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \begin{tabularx}{\textwidth}{@{}l c c Y@{}}
+    \toprule
+    \textbf{Groq model} & \textbf{Handled} & \textbf{Time per sentence} & \textbf{Observation} \\
+    \midrule
+    \texttt{qwen/qwen3.8-27b} & 3 of 3 & 0.6--0.9\,s & all stated fields, including gender and BPL card
+      from the Hindi verb forms \\
+    \texttt{openai/gpt-oss-120b} & 2 of 3 & 1.0--1.9\,s & missed gender in English; Hindi sentence
+      fell back to keyword rules \\
+    \texttt{openai/gpt-oss-20b} & 0 of 3 & 1.0--10.9\,s & no valid reply; every sentence fell back \\
+    \bottomrule
+  \end{tabularx}
+  \caption{Extraction model comparison on Groq (Llama~3 is no longer offered)}
+  \label{tab:models}
+\end{table}
 
 \paragraph{Rules as data.}
 Each scheme's eligibility is stored in its \texttt{rules} column as a JSON document with a list of
@@ -450,7 +481,8 @@ accounts were not part of the mid-semester scope.
 \paragraph{Activity and swimlane diagram.}
 The four partitions in Figure~\ref{fig:activity} (web UI, API server, AI services and the
 PostgreSQL rules engine) correspond to the citizen site, the NestJS API, Sarvam/Groq and the SQL
-matcher. When Groq is not available, the extraction activity is carried out by the deterministic
+matcher; the model in the Groq lane is now Qwen~3.8 27B instead of Llama~3. When Groq is not
+available, the extraction activity is carried out by the deterministic
 keyword extractor inside the API, and the flow is otherwise unchanged.
 
 \begin{figure}[htbp]
@@ -574,8 +606,8 @@ by the integration tests and by the console.
     \midrule
     TC-01 & UC-01, FR-01 & Form profile (45, female, Bihar, rural, SC, income Rs.\,80,000,
       widowed, farmer) $\rightarrow$ 500 schemes with reasons (452 eligible, 48 likely) & Pass \\
-    TC-02 & UC-02, FR-02/03 & 9.4\,s English voice clip $\rightarrow$ exact transcript and 8
-      fields filled & Pass \\
+    TC-02 & UC-02, FR-02/03 & 9.4\,s English voice clip $\rightarrow$ exact transcript; Groq
+      extraction filled 9 fields & Pass \\
     TC-03 & UC-03, FR-04 & Free text $\rightarrow$ extracted fields highlighted ``from your
       words'' and editable (Fig.~\ref{fig:shot-extracted}) & Pass \\
     TC-04 & UC-04 ext.\ 2a & Unreadable \texttt{occupation} value $\rightarrow$ HTTP 400
@@ -603,7 +635,8 @@ by the integration tests and by the console.
 
 \paragraph{Matching and extraction (NFR-02).}
 We measured the hosted system on 27 November 2026 by sending 20 match requests with five
-different profiles, and 5 voice requests with the same 9.4-second English clip. The
+different profiles, and 10 voice requests with the same 9.4-second English clip, each
+transcribed by Sarvam AI and extracted by the Groq model. The
 \emph{server-side} time is the \texttt{durationMs} the API reports. It covers validation, saving
 the profile, reading the corpus version, the SQL match and ranking. The \emph{round-trip} time
 was measured by the client in India and includes the network and any cold start of the function.
@@ -618,7 +651,7 @@ was measured by the client in India and includes the network and any cold start 
     Match, server-side, median & $< 500$\,ms & 36\,ms & $n = 20$ \\
     Match, server-side, 95th percentile & $< 500$\,ms & 94\,ms & $n = 20$ \\
     Match, round trip from client, median & --- & 502\,ms & $n = 20$ \\
-    Voice extraction, end to end & $< 8$\,s & 2.3--2.6\,s & $n = 5$, 9.4\,s clip \\
+    Voice extraction, end to end & $< 8$\,s & 2.8--4.0\,s & $n = 10$, 9.4\,s clip \\
     Repeat of the same profile & identical list & identical & 500 schemes \\
     \bottomrule
   \end{tabular}
@@ -684,6 +717,14 @@ binary engine would have had to either drop those schemes, which is the false ex
 mid-semester report warns about, or report them as eligible without saying what still needs
 checking. Listing the conditions to confirm keeps every decision explainable.
 
+\paragraph{Why the extracted fields stay editable.}
+In TC-02 the model also set the employment status to \emph{self-employed} because the speaker
+said ``I work on a farm'', although she did not state it directly. The system prompt forbids
+guessing, but a language model can still read more into a sentence than was said. This is the
+case FR-04 and US-02 were written for: every extracted value is highlighted as coming from the
+citizen's words and can be changed before matching, and the decision itself never depends on
+the model.
+
 \paragraph{Limits of rule extraction.}
 Rules come from the portal's own eligibility tags and probed ranges, plus income ceilings parsed
 from the text. Conditions that exist only in free text, such as ``must have completed Class 10''
@@ -709,8 +750,8 @@ review, not by measured user performance.
     \midrule
     FR-01 & Profile form with 5 required and 11 optional fields; TC-01 & Met \\
     FR-02 & Sarvam AI speech-to-text, 11 languages; TC-02 & Met \\
-    FR-03 & Groq Llama 3 in JSON mode, output normalised and validated; keyword fallback; TC-02, TC-03
-      & Met \\
+    FR-03 & Groq-hosted LLM (Qwen~3.8 27B, since Llama~3 was retired) in JSON mode; output
+      normalised and validated; keyword fallback; TC-02, TC-03, Table~\ref{tab:models} & Met \\
     FR-04 & Extracted values in editable, highlighted fields; matching uses the form; TC-03 & Met \\
     FR-05 & \texttt{haqdaar\_match} in PostgreSQL, no LLM in the path; SQL tests & Met \\
     FR-06 & Satisfied predicates phrased from the profile; TC-06 & Met \\
@@ -734,7 +775,7 @@ review, not by measured user performance.
     \midrule
     NFR-01 & Pure SQL evaluation, locale-independent ranking, new corpus version on every change;
       TC-05 & Met \\
-    NFR-02 & Match 36\,ms median (target 500\,ms); voice 2.3--2.6\,s (target 8\,s);
+    NFR-02 & Match 36\,ms median (target 500\,ms); voice 2.8--4.0\,s (target 8\,s);
       Table~\ref{tab:performance} & Met \\
     NFR-03 & Typed form always available; keyword fallback when the LLM fails; clear message when
       voice is unavailable & Met \\
@@ -750,7 +791,7 @@ review, not by measured user performance.
 \end{table}
 
 The user stories of the mid-semester report are met as well. For US-01 (voice entry), audio is
-uploaded as soon as recording stops, and the fields appear in 2.3 to 2.6 seconds. For US-02
+uploaded as soon as recording stops, and the fields appear in 2.8 to 4.0 seconds. For US-02
 (review and correct), all values are editable and highlighted. US-03 (deterministic match) is
 shown by TC-05, US-04 (scraper) by Table~\ref{tab:corpus}, and US-05 (results with reasons) by
 TC-06 and TC-07.

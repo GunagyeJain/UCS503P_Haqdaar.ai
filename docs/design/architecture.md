@@ -11,7 +11,7 @@ words into form fields; eligibility is a database query.
 │ caller-site (Next 16)│ ────────► │ api (NestJS)                                                  │
 │  /check  /schemes    │           │                                                               │
 └──────────────────────┘           │  ProfileController ── SttService ──► Sarvam AI (speech → text)
-┌──────────────────────┐ server    │        │            └ ExtractorService ─► Groq Llama 3 (text → JSON)
+┌──────────────────────┐ server    │        │            └ ExtractorService ─► Groq LLM    (text → JSON)
 │ web (Next 14)        │ actions   │        │                 └ rule-extractor (fallback, no model)
 │  curator console     │ ────────► │  MatchController ── MatchService ──► haqdaar_match()  (SQL, no model)
 └──────────────────────┘           │  SchemesController, AdminController (x-admin-code)            │
@@ -83,7 +83,8 @@ logs the request with its corpus version (FR-11), and can replay any logged matc
 ## Extraction (UC-02, FR-02..04)
 
 `POST /api/profile/voice` (multipart audio) → Sarvam `speech-to-text` → transcript →
-`ExtractorService`. With `GROQ_API_KEY`, Llama 3 returns one JSON object under a fixed schema at
+`ExtractorService`. With `GROQ_API_KEY`, the Groq-hosted model (`GROQ_MODEL`, default `qwen/qwen3.8-27b`;
+Groq retired its Llama 3 chat models in 2026) returns one JSON object under a fixed schema at
 temperature 0; every field is normalised and validated, and invalid ones are dropped and left
 blank (UC-02 5a). Without a key, or if Groq fails, `rule-extractor.ts` fills what it can from
 English, romanised Hindi and Devanagari keywords (NFR-03). The response lists which fields were

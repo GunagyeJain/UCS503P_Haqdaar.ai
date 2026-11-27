@@ -17,7 +17,7 @@ below run from this `code/` folder.
 
     apps/
       api/           NestJS API: myscheme.gov.in scraper, rule normaliser, voice/text
-                     extraction (Sarvam AI + Groq Llama 3), deterministic matcher, admin API
+                     extraction (Sarvam AI + Groq LLM), deterministic matcher, admin API
         db/migrations/   schema + the SQL matching engine (haqdaar_eval / haqdaar_match)
         tests/           unit tests + SQL engine integration tests
       caller-site/   Next.js 16: the citizen website (check eligibility, browse schemes)
@@ -58,7 +58,7 @@ Using Docker for Postgres instead: `docker compose up -d` gives a UTF-8 `haqdaar
 ## How a match works
 
 1. **Input**: the citizen types into the form, or records their voice. Sarvam AI transcribes
-   it; Groq-hosted Llama 3 turns the transcript into fixed JSON fields, validated field by
+   it; a Groq-hosted language model (Qwen 3.8 27B) turns the transcript into fixed JSON fields, validated field by
    field. The transcript stays editable and every field is shown before anything is decided.
 2. **Matching**: `POST /api/match` normalises the profile and calls `haqdaar_match(profile)`,
    a pure SQL function over each scheme's JSONB rules. No model is called. The same profile

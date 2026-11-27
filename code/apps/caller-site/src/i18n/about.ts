@@ -85,7 +85,7 @@ export const ABOUT: Record<LanguageCode, AboutBody> = {
       "Every result says why, in plain words",
     ],
     builtLead: "The language model has exactly one job: turning what you said into form fields that you can see and correct. Eligibility itself is a database query, so it can be tested, explained and repeated.",
-    flowSmall: ["Web · 11 languages", "Sarvam AI", "Llama 3 · checked fields", "Edit any field", "PostgreSQL · JSONB", "Reasons + official links"],
+    flowSmall: ["Web · 11 languages", "Sarvam AI", "Groq LLM · checked fields", "Edit any field", "PostgreSQL · JSONB", "Reasons + official links"],
     promiseTitle: "What we promise",
     promiseSub: "The guardrails behind every answer.",
     promises: [
@@ -135,7 +135,7 @@ export const ABOUT: Record<LanguageCode, AboutBody> = {
       "हर नतीजा आसान शब्दों में बताता है कि क्यों",
     ],
     builtLead: "भाषा मॉडल का सिर्फ़ एक काम है: आपकी बात को फ़ॉर्म के उन खानों में बदलना जिन्हें आप देख और सुधार सकें। पात्रता अपने आप में एक डेटाबेस क्वेरी है, इसलिए उसे जाँचा, समझाया और दोहराया जा सकता है।",
-    flowSmall: ["वेब · 11 भाषाएँ", "Sarvam AI", "Llama 3 · जाँचे गए खाने", "कोई भी खाना बदलें", "PostgreSQL · JSONB", "कारण + आधिकारिक लिंक"],
+    flowSmall: ["वेब · 11 भाषाएँ", "Sarvam AI", "Groq LLM · जाँचे गए खाने", "कोई भी खाना बदलें", "PostgreSQL · JSONB", "कारण + आधिकारिक लिंक"],
     promiseTitle: "हमारा वादा",
     promiseSub: "हर जवाब के पीछे की सुरक्षा।",
     promises: [

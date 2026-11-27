@@ -131,7 +131,7 @@ export const HELP: Record<LanguageCode, HelpBody> = {
       "Press “Find my schemes”. Each result shows why it matched. Filter by central or state and by category, then open the official page to apply.",
     ],
     faqs: [
-      { q: "Does the AI decide whether I'm eligible?", a: "No. The AI (Sarvam AI for speech, Llama 3 for understanding) only fills in the form. Eligibility is decided by fixed rules stored in a database. The same answers always give the same list, and every result shows the conditions it was based on." },
+      { q: "Does the AI decide whether I'm eligible?", a: "No. The AI (Sarvam AI for speech, a Groq-hosted language model for understanding) only fills in the form. Eligibility is decided by fixed rules stored in a database. The same answers always give the same list, and every result shows the conditions it was based on." },
       { q: "Which languages can I speak in?", a: "Hindi, English, Bengali, Gujarati, Kannada, Malayalam, Marathi, Odia, Punjabi, Tamil or Telugu. Choose the language under the microphone. The website itself is in English and Hindi." },
       { q: "What happens to my voice recording?", a: "It is sent to Sarvam AI only to turn it into text, and we do not save it. We do not save the text either. For every search we keep only the form fields used for matching (no name, phone number or ID), so results can be audited." },
       { q: "What do “Eligible” and “Check one detail” mean?", a: "“Eligible” means you meet every condition we can check for that scheme. “Check one detail” means nothing rules you out, but one condition couldn't be decided: maybe you left a field blank (often income), or the condition comes from the scheme's text and needs your confirmation." },
@@ -143,7 +143,7 @@ export const HELP: Record<LanguageCode, HelpBody> = {
     sources: [
       { title: "myscheme.gov.in", detail: "National scheme portal: the source of every scheme and its eligibility tags", href: "https://www.myscheme.gov.in" },
       { title: "Sarvam AI", detail: "Speech-to-text for Indian languages", href: "https://www.sarvam.ai" },
-      { title: "Groq · Llama 3", detail: "Turns words into form fields; never decides eligibility", href: "https://groq.com" },
+      { title: "Groq · Qwen 3", detail: "Turns words into form fields; never decides eligibility", href: "https://groq.com" },
       { title: "PostgreSQL JSONB", detail: "Where each scheme's rules are stored and evaluated", href: "https://www.postgresql.org/docs/current/datatype-json.html" },
     ],
     method: "Method note: figures on this page are computed from the live Haqdaar.ai database at the moment you open it. Scheme data is collected from myscheme.gov.in by a polite batch scraper and refreshed on a schedule; conditions come from the portal's own eligibility tags and, for income limits, from the published eligibility text.",
@@ -217,7 +217,7 @@ export const HELP: Record<LanguageCode, HelpBody> = {
       "“मेरी योजनाएँ खोजें” दबाइए। हर नतीजे के साथ उसका कारण दिखता है। केंद्रीय या राज्य और श्रेणी से छाँटिए, फिर आवेदन के लिए आधिकारिक पेज खोलिए।",
     ],
     faqs: [
-      { q: "क्या AI तय करता है कि मैं पात्र हूँ या नहीं?", a: "नहीं। AI (आवाज़ के लिए Sarvam AI, समझने के लिए Llama 3) सिर्फ़ फ़ॉर्म भरता है। पात्रता डेटाबेस में रखे तय नियमों से तय होती है। एक जैसे जवाब हमेशा एक जैसी सूची देते हैं, और हर नतीजा बताता है कि वह किन शर्तों पर आधारित है।" },
+      { q: "क्या AI तय करता है कि मैं पात्र हूँ या नहीं?", a: "नहीं। AI (आवाज़ के लिए Sarvam AI, समझने के लिए Groq पर चलने वाला भाषा मॉडल) सिर्फ़ फ़ॉर्म भरता है। पात्रता डेटाबेस में रखे तय नियमों से तय होती है। एक जैसे जवाब हमेशा एक जैसी सूची देते हैं, और हर नतीजा बताता है कि वह किन शर्तों पर आधारित है।" },
       { q: "मैं किन भाषाओं में बोल सकता/सकती हूँ?", a: "हिन्दी, अंग्रेज़ी, बांग्ला, गुजराती, कन्नड़, मलयालम, मराठी, ओड़िया, पंजाबी, तमिल या तेलुगु। माइक के नीचे भाषा चुनिए। वेबसाइट अंग्रेज़ी और हिन्दी में है।" },
       { q: "मेरी आवाज़ की रिकॉर्डिंग का क्या होता है?", a: "उसे सिर्फ़ लिखे शब्दों में बदलने के लिए Sarvam AI को भेजा जाता है, और हम उसे सहेजते नहीं। उसका लिखित रूप भी नहीं रखते। हर खोज के लिए हम सिर्फ़ मिलान वाले खाने रखते हैं (न नाम, न फ़ोन नंबर, न पहचान पत्र), ताकि नतीजों की जाँच हो सके।" },
       { q: "“पात्र” और “एक बात जाँचें” का क्या मतलब है?", a: "“पात्र” का मतलब है कि आप उस योजना की हर वह शर्त पूरी करते हैं जो हम जाँच सकते हैं। “एक बात जाँचें” का मतलब है कि कोई शर्त आपको बाहर नहीं करती, पर एक शर्त तय नहीं हो सकी: शायद आपने कोई खाना ख़ाली छोड़ा (अक्सर आय), या शर्त योजना के पाठ से ली गई है और आपकी पुष्टि चाहती है।" },
@@ -229,7 +229,7 @@ export const HELP: Record<LanguageCode, HelpBody> = {
     sources: [
       { title: "myscheme.gov.in", detail: "राष्ट्रीय योजना पोर्टल: हर योजना और उसके पात्रता टैग का स्रोत", href: "https://www.myscheme.gov.in" },
       { title: "Sarvam AI", detail: "भारतीय भाषाओं में आवाज़ से लिखित", href: "https://www.sarvam.ai" },
-      { title: "Groq · Llama 3", detail: "शब्दों से फ़ॉर्म के खाने भरता है; पात्रता तय नहीं करता", href: "https://groq.com" },
+      { title: "Groq · Qwen 3", detail: "शब्दों से फ़ॉर्म के खाने भरता है; पात्रता तय नहीं करता", href: "https://groq.com" },
       { title: "PostgreSQL JSONB", detail: "जहाँ हर योजना के नियम रखे और जाँचे जाते हैं", href: "https://www.postgresql.org/docs/current/datatype-json.html" },
     ],
     method: "तरीक़े की टिप्पणी: इस पेज के आँकड़े पेज खोलते ही हक़दार.ai के डेटाबेस से निकाले जाते हैं। योजनाओं का डेटा myscheme.gov.in से एक संयमित बैच स्क्रेपर जुटाता है और तय समय पर ताज़ा करता है; शर्तें पोर्टल के अपने पात्रता टैग से, और आय की सीमा प्रकाशित पात्रता पाठ से ली जाती हैं।",

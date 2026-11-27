@@ -35,7 +35,7 @@ export const config = {
   },
   groq: {
     apiKey: str('GROQ_API_KEY'),
-    model: str('GROQ_MODEL', 'llama-3.3-70b-versatile'),
+    model: str('GROQ_MODEL', 'qwen/qwen3.8-27b'),
     baseUrl: str('GROQ_BASE_URL', 'https://api.groq.com/openai/v1'),
   },
 
